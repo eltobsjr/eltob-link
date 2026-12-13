@@ -1,105 +1,105 @@
 # Estado do Eltob Link
 
-Atualizado em 2026-12-13. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
+Atualizado em 2026-12-13, antes de reiniciar o PC. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
 
 ## Onde paramos
 
-Fases 0 a 7 construídas. **Fase 8 começou** (2026-12-13): instalado na sessão real com `./install.sh`, extensão incluída em `enabled-extensions` (vale no próximo login), celular pareado pelo KDE Connect. O serviço leu conexão e bateria; avisos, conversas e contatos vieram vazios (conferir permissões no app do celular). Falta parear a Depuração por Wi-Fi. Depois de instalar, foi preciso `ReloadConfig` no D-Bus da sessão para o serviço ser ativável.
+**Fase 8 (celular de verdade), em andamento.** PC e celular (SM-A366E) instalados e pareados nos dois canais. O Celular Indicator foi removido. O repositório é público: https://github.com/eltobsjr/eltob-link.
 
-Publicado em https://github.com/eltobsjr/eltob-link (público) em 2026-12-13.
+Última verificação (2026-12-13): `make check` ok, `make test` 103 testes Python ok, `make apk` ok.
 
-Última verificação (2026-12-13): `make check` ok, `make test` 103 testes Python e 7 Node, `tests/rig/rig.sh` 18 capturas sem erro.
+## Primeiro depois de reiniciar
 
-## Fase 8: resultado no celular (2026-12-13, SM-A366E)
+1. Ver o ícone novo na barra lateral, na ilha de baixo. Ele já está em `enabled-extensions`.
+2. Abrir o pop-up e a janela e conferir se o celular aparece como conectado.
+3. No celular, abrir o app Eltob Link e conferir o «Conectado».
+4. Se não conectar, ver «Se algo não funcionar», no fim.
 
-- Depuração por Wi-Fi pareada por QR. Chegaram: conversas, ligações, contatos (43), fotos, montagem de arquivos e notificação de teste.
-- Arquivos: a primeira montagem falhou («dispositivo não responde») com a permissão já concedida; funcionou na tentativa seguinte.
-- Notificações só apareceram depois de desligar e religar o acesso: `adb shell cmd notification disallow_listener/allow_listener`.
-- Contatos ficaram em 0 logo após o pareamento; vieram ao recarregar depois.
-- Em estudo: app próprio no celular (fork do KDE Connect Android). Telas para o dono aprovar: https://claude.ai/artifact/XUatepJY595Ldm17usd34j
+## Falta testar (nunca foi usado de verdade)
 
-- O Celular Indicator foi removido deste PC em 2026-12-13, a pedido do dono.
-- App do celular aprovado: em construção em `~/dev/linux/eltob-link-android` (fork do KDE Connect, ramo `eltob`). Compilar com `JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStore=/etc/pki/java/cacerts` (o JDK do SDKMAN está sem certificados).
+- [ ] Pop-up na barra da sessão real (só visto no shell isolado).
+- [ ] Espelhar a tela e abrir apps do celular em janela.
+- [ ] Enviar arquivo nos dois sentidos.
+- [ ] Controle do PC pelo celular: o PC precisa autorizar o controle remoto (portal RemoteDesktop); sem isso o ponteiro não se mexe.
+- [ ] «Tocar o PC» (no celular) e «Tocar» (no PC).
+- [ ] A depuração religar sozinha ao trocar de Wi-Fi e depois de reiniciar o celular.
+- [ ] Área de transferência celular → PC: o `kdeconnectd` caiu no `QtClipboard` no Wayland, pode não funcionar.
+- [ ] Responder e dispensar notificação; responder SMS.
+- [ ] Suspender o PC, bloquear a tela e reiniciar.
 
-## App do celular (2026-12-13)
+## Já confirmado no celular
 
-- Instalado no SM-A366E como `io.github.eltobsjr.link.phone`; pareado pelo KDE Connect. Código em `android/` deste repositório (monorepo); cópia do ajudante antigo e do histórico do KDE em `~/.local/share/eltob-link-dev/`.
-- Compilar: `make apk`, depois `./install.sh` para a janela do PC ter o APK novo. Chave em `~/.local/share/eltob-link-dev/` (`app.keystore`, `app.pass`): sem ela não se atualiza o app por cima.
-- App oficial desativado, não desinstalado: `adb shell pm enable org.kde.kdeconnect_tp` religa. O pareamento antigo foi removido do PC.
-- Por fazer: tela de busca de PCs ainda é a original com as cores novas; lista «Enviados hoje» do desenho não existe (o KDE não guarda histórico); controle do mouse pede autorização no PC (portal RemoteDesktop); testar religar depuração ao trocar de rede.
+- Pareamento pelo KDE Connect e Depuração por Wi-Fi por QR.
+- Chegam ao PC: notificações, conversas, contatos, ligações, fotos e arquivos.
+- O app do celular abre com as telas novas (Permissões, Início, Controle) e sem erro no log.
 
-## Próximo passo: fase 8, na ordem
+## Diferenças para o desenho e lacunas
 
-1. Instalar o app **KDE Connect** no celular.
-2. Conferir que o celular e o PC estão na mesma rede.
-3. `cd ~/dev/linux/eltob-link && ./install.sh`, sair e entrar na sessão, `gnome-extensions enable link@eltobsjr.gmail.com`.
-4. Na janela, Ajustes → Parear: KDE Connect primeiro, depois a Depuração por Wi-Fi (QR ou código).
-5. Ajustes → «Instalar no celular» (app que religa a depuração).
-6. Percorrer a lista «A confirmar» abaixo e a paridade do ROADMAP.
-7. Só com tudo certo: desinstalar o Celular Indicator e limpar as referências (ver «Fora deste repositório»).
-
-## A confirmar no celular
-
-| O quê | Por que há dúvida |
-|---|---|
-| O app do celular ganha `WRITE_SECURE_SETTINGS` e religa a depuração | O APK compila e assina, mas nunca rodou (não há imagem de emulador nesta máquina) |
-| O aviso de Wi-Fi novo dispara com o app fechado | A Samsung restringe apps em segundo plano |
-| Quantas vezes o Android pede «confiar nesta rede» | Comportamento do sistema por rede nova |
-| Área de transferência celular → PC | O `kdeconnectd` pode não conseguir escrever no GNOME Wayland |
-| SMS, anexos, contatos, fotos e SFTP | Assinaturas D-Bus lidas do código do KDE Connect, nunca exercitadas de verdade. SMS, contatos e arquivos pedem permissão no app |
-| Resposta e dispensa de notificação | Idem |
-| Pareamento por QR | O diagnóstico avisou que o firewall não libera mDNS na zona padrão. Se atrapalhar: `sudo firewall-cmd --add-service=mdns --permanent && sudo firewall-cmd --reload` |
-
-## Lacunas conhecidas (o Celular Indicator faz, o Eltob Link não)
-
-Resolver antes de desinstalar o antigo, ou decidir que não precisa.
-
-- **Reabrir o espelhamento sozinho** depois que o celular cai ou o PC suspende. O antigo tem a opção «Reconectar quando o celular voltar»; o novo só reconecta a presença.
-- **Comando de terminal `celular`** (`~/.local/bin/celular`): não foi portado.
-- **Pasta das capturas:** o ajuste `capture_dir` existe no serviço, sem campo na janela.
-
-## Defeitos pequenos anotados, sem correção
-
-- «Não perturbe junto com o PC»: duas mudanças muito rápidas no GNOME podem perder a segunda (a ação anterior ainda está rodando).
-- O interruptor «Não perturbe» da página Tela aparece desligado até a primeira ação, porque o estado do celular ainda não é lido.
-- O popup mediu 334 px (e não 340) na primeira abertura, no shell isolado. Causa não investigada.
-- Os botões de ação das notificações não existem: o KDE Connect não os publica no D-Bus.
+- A tela de procurar o PC é a original do KDE, só com as cores e o nome.
+- Não há a lista «Enviados hoje»: o KDE Connect não guarda histórico.
+- O espelhamento não se reabre sozinho depois que o celular cai ou o PC suspende.
+- A pasta das capturas (`capture_dir`) não tem campo na janela.
+- «Não perturbe junto com o PC»: duas mudanças muito rápidas podem perder a segunda.
+- O interruptor «Não perturbe» aparece desligado até a primeira ação.
+- O pop-up mediu 334 px (e não 340) na primeira abertura, no shell isolado.
+- Sem botões de ação nas notificações: o KDE Connect não os publica no D-Bus.
 
 ## Como o projeto está montado
 
 ```
 ícone + popup (extension/, GJS) ─┐
-                                 ├─ D-Bus io.github.eltobsjr.Link ─ service/ ─┬─ kdeconnectd ─ celular
+                                 ├─ D-Bus io.github.eltobsjr.Link ─ service/ ─┬─ kdeconnectd ══ app (android/)
 janela (app/, GTK4 + Adw) ───────┘                                            └─ adb/link-adb ─ adb, scrcpy
-android/  → app do celular (fork do KDE Connect; religa a Depuração por Wi-Fi). Ver android/LEIA-ME.md
 ```
 
-- O serviço é a única fonte de estado: propriedades em JSON (`State`, `Notifications`, `Conversations`, `Messages`, `Contacts`, `Files`, `Media`, `Mirror`, `Desk`, `Settings`, `Pairing`, `Diagnosis`). Sem polling.
+- O serviço é a única fonte de estado: propriedades em JSON, sem polling.
 - `service/link_service/`: `kde.py` (D-Bus do KDE Connect), `phone.py` (SMS, contatos, arquivos, fotos, mídia), `adb.py` (pareamento, presença, diagnóstico), `desk.py` (espelhamento, ações, ajustes), `state.py`, `service.py`.
-- `app/link_app/`: `main.py`, `pages.py` (Início, Ajustes, Pareamento), `pages_phone.py` (Avisos, Mensagens, Ligar), `pages_media.py` (Fotos, Arquivos), `pages_desk.py` (Apps, Tela), `widgets.py`, `model.py` (testável sem GTK), `client.py`.
-- `adb/`: o backend do Celular Indicator portado, com os testes em `tests/test_adb.py`.
+- `app/link_app/`: a janela; `model.py` é testável sem GTK.
+- `adb/`: pareamento, espelhamento e ações por adb, com testes em `tests/test_adb.py`.
+- `android/`: fork GPL do KDE Connect. O que é nosso está em `src/main/java/org/kde/kdeconnect/ui/eltob/`, mais tema, ícone, nome e identificador (`io.github.eltobsjr.link.phone`). Ver `android/LEIA-ME.md`.
 
-Instalado em `~/.local/share/eltob-link/` (serviço, adb, janela, `venv` com `segno`, cópia do `scrcpy`, `helper.apk`), ajustes em `~/.config/eltob-link/`, estado e logs em `~/.local/state/eltob-link/`.
+## Comandos
+
+| Comando | Faz |
+|---|---|
+| `make check` | sintaxe e contraste |
+| `make test` | cerca de 70 s, D-Bus privado, KDE Connect e adb falsos |
+| `make apk` | compila o app do celular (usa os certificados do sistema, o JDK do SDKMAN vem sem) |
+| `./install.sh` | instala a parte do PC e copia o APK para o botão «Instalar no celular» |
+| `tests/rig/rig.sh <pasta>` | capturas num GNOME Shell isolado; as do diagnóstico mostram o nome do Wi-Fi real, não publicar |
+
+Atualizar o app no celular: `make apk` e `adb install -r android/build/outputs/apk/release/*.apk`.
+
+## Onde fica cada coisa fora do repositório
+
+| Caminho | O que é |
+|---|---|
+| `~/.local/share/eltob-link/` | programa instalado (o instalador recria) |
+| `~/.local/share/eltob-link-dev/app.keystore` e `app.pass` | **chave de assinatura: fazer backup.** Sem ela não se atualiza o app por cima |
+| `~/.local/share/eltob-link-dev/kdeconnect-upstream.git` | histórico do KDE, para trazer atualizações |
+| `~/.local/share/eltob-link-dev/backup/` | cópia do Celular Indicator, com um commit e mudanças que não foram ao GitHub |
+| `~/.local/share/eltob-link-dev/antigo-ajudante/` | o app auxiliar que o app novo substituiu |
+| `~/.config/eltob-link/`, `~/.local/state/eltob-link/` | ajustes, estado e logs |
+
+Fora do projeto, também mudou: a `eltob-sidebar` e o `~/.config/eltob-theme/apply.py` conhecem o Eltob Link; o `kde-connect` está instalado e liberado no firewall. O repositório `eltobsjr/celular-indicator` está arquivado no GitHub. No celular, o app oficial do KDE Connect está desativado (`adb shell pm enable org.kde.kdeconnect_tp` religa).
+
+## Se algo não funcionar
+
+| Sintoma | O que fazer |
+|---|---|
+| Ícone não aparece | `gnome-extensions info link@eltobsjr.gmail.com` e `journalctl --user -b \| grep -i eltob` |
+| Serviço «not activatable» | `busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig` |
+| Celular não aparece | mesmo Wi-Fi; abrir o app no celular; `kdeconnect-cli -l` |
+| Tela não espelha | ligar a Depuração por Wi-Fi no celular; a janela tem diagnóstico |
+| Pareamento por QR falha | `sudo firewall-cmd --add-service=mdns --permanent && sudo firewall-cmd --reload` |
+| Arquivos ou fotos não carregam | tentar de novo: a primeira montagem já falhou uma vez («dispositivo não responde») |
+| Notificações não chegam | no celular, desligar e religar o acesso a notificações do app |
 
 ## Decisões e porquês
 
-- **Sem fork do KDE Connect:** o `kdeconnectd` do Fedora é o motor e o app oficial fica no celular.
-- **Dois canais separados na interface:** KDE Connect (qualquer rede) e adb (precisa da Depuração por Wi-Fi).
-- **Visual:** Padrão Eltob da barra lateral (https://claude.ai/artifact/3QPiUuNambc9gZeEZUNvFR). Telas aprovadas em 2026-12-13. Os templates usam o azul da paleta, não o destaque do sistema.
-- **Desvios do desenho:** o sinal é o da operadora (o KDE Connect não informa o Wi-Fi); a hora da notificação é a de chegada no PC.
-- **Proteções do espelhamento:** GPU integrada, escopo do systemd (memória, CPU, processos), watchdog. Não remover: existem por causa de travamentos.
-
-## Fora deste repositório (mudado em 2026-12-13)
-
-- `~/tools/sistema/barra-lateral/eltob-sidebar@eltobsjr.gmail.com/extension.js`: `HANDLE_GROUP` inclui `link@eltobsjr.gmail.com`. Backup em `barra-lateral/backup-sidebar-20261213-antes-link/`; anotado no README de lá.
-- `~/.config/eltob-theme/apply.py`: gera também o CSS do Eltob Link. Cópia anterior em `apply.py.antes-link`.
-- Artefato «Padrão Eltob»: ganhou os componentes `Link*` e o ícone no preview da barra.
-- Sistema: `kde-connect` instalado e serviço liberado no firewall (feito pelo dono). GSConnect não está ativo.
-- `~/dev/linux/celular-indicator`: tem alterações não commitadas anteriores a este projeto (`extension/extension.js`, `extension/stylesheet.tpl.css`, `.codex/`), que não foram tocadas.
-
-## Testes
-
-- `make check`: sintaxe e contraste.
-- `make test`: cerca de 70 s, barramento privado, `tests/fakes/adb` e `tests/fake_kdeconnectd.py`.
-- `tests/rig/rig.sh <pasta>`: cerca de 1,5 min, um por vez (usa um socket Wayland de nome fixo). Precisa das extensões da barra instaladas. As capturas do diagnóstico mostram o nome do Wi-Fi real: não publicar.
-- `make apk` compila o app do celular (Gradle).
+- **O `kdeconnectd` do Fedora é o motor no PC, sem fork.** No celular há fork (decidido em 2026-12-13): só visual, nome e religar a depuração.
+- **Monorepo público** (pedido do dono): nada de dado pessoal no repositório. `android/` é GPL; o resto é MIT.
+- **Dois canais separados na interface:** KDE Connect (obrigatório) e adb (precisa da Depuração por Wi-Fi). O KDE Connect não espelha a tela.
+- **Visual:** Padrão Eltob da barra lateral (https://claude.ai/artifact/3QPiUuNambc9gZeEZUNvFR). Telas do celular aprovadas em https://claude.ai/artifact/XUatepJY595Ldm17usd34j. Azul da paleta, não o destaque do sistema.
+- **Desvios do desenho no PC:** o sinal é o da operadora; a hora da notificação é a de chegada no PC.
+- **Proteções do espelhamento:** GPU integrada, escopo do systemd, watchdog. Não remover: existem por causa de travamentos.

@@ -1,0 +1,26 @@
+.PHONY: all check test apk install uninstall
+
+all: check test
+
+check:
+	@python3 -c "import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" service/eltob-linkd service/link_service/*.py app/eltob-link app/link_app/*.py adb/link-adb adb/adb_lib.py tests/*.py scripts/eltob-setup.py
+	@bash -n install.sh tests/rig/rig.sh
+	@d=$$(mktemp -d); for f in extension/*.js tests/rig/harness/*.js; do cp $$f $$d/x.mjs && node --check $$d/x.mjs || { rm -rf $$d; exit 1; }; done; rm -rf $$d
+	@python3 scripts/eltob-setup.py contrast
+	@echo "check ok"
+
+# KDE Connect falso num barramento D-Bus privado: não toca no celular nem na sessão
+test:
+	@python3 -B -m unittest discover -s tests -v
+	@node --test tests/test_model.mjs
+
+# certificados do sistema: o JDK do SDKMAN desta máquina vem sem eles
+apk:
+	@cd android && ANDROID_HOME="$${ANDROID_HOME:-$$HOME/Android/Sdk}" JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=/etc/pki/java/cacerts" ./gradlew assembleRelease
+
+install:
+	@./install.sh
+
+uninstall:
+	@rm -rf "$${XDG_DATA_HOME:-$$HOME/.local/share}/gnome-shell/extensions/link@eltobsjr.gmail.com" "$${XDG_DATA_HOME:-$$HOME/.local/share}/eltob-link" "$${XDG_DATA_HOME:-$$HOME/.local/share}/applications/io.github.eltobsjr.Link.Window.desktop" "$${XDG_DATA_HOME:-$$HOME/.local/share}/dbus-1/services/io.github.eltobsjr.Link.service"
+	@echo "Removido."

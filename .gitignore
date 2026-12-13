@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.shell-extension.zip
+extension/stylesheet.css
+app/style.css
+extension/schemas/gschemas.compiled
+memory/
+CLAUDE.md
+android/build/
+android/.gradle/
+android/.kotlin/

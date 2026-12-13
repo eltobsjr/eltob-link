@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Eltob Link
+Comment=Celular Android no PC, pelo KDE Connect
+Exec=/usr/bin/python3 "@DEST@/app/eltob-link"
+Icon=phone-symbolic
+Categories=Utility;
+StartupNotify=true
+StartupWMClass=io.github.eltobsjr.Link.Window

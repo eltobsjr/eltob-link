@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/tab_home" android:icon="@drawable/ic_eltob_home" android:title="Início"/>
+    <item android:id="@+id/tab_send" android:icon="@drawable/ic_eltob_send" android:title="Enviar"/>
+    <item android:id="@+id/tab_control" android:icon="@drawable/ic_eltob_mouse" android:title="Controle"/>
+    <item android:id="@+id/tab_settings" android:icon="@drawable/ic_eltob_gear" android:title="Ajustes"/>
+</menu>

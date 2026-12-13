@@ -1,0 +1,8 @@
+{
+  "uuid": "link@eltobsjr.gmail.com",
+  "name": "Eltob Link",
+  "description": "Celular Android na barra: bateria, sinal, notificações e envio, pelo KDE Connect.",
+  "version-name": "0.1.0",
+  "shell-version": ["48", "49", "50"],
+  "url": "https://github.com/eltobsjr/eltob-link"
+}

@@ -1,0 +1,35 @@
+/* Padrão Eltob da barra lateral. O St não lê var(): os tokens são trocados pelo eltob-setup.py. */
+.link-bar-icon { icon-size: 18px; }
+.link-bar-value { font-family: "JetBrains Mono"; font-size: 13px; font-weight: 700; font-feature-settings: "tnum"; color: {{text}}; }
+.link-pop { width: 306px; min-width: 306px; padding: 16px; spacing: 8px; background-color: rgba({{mantle.rgb}}, 0.92); border: 1px solid rgba({{text.rgb}}, 0.10); border-radius: 24px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
+.link-tile { width: 36px; height: 36px; border-radius: 12px; background-color: rgba({{blue.rgb}}, 0.16); color: {{blue}}; }
+.link-tile StIcon { icon-size: 18px; }
+.link-title { font-size: 15px; font-weight: 700; color: {{text}}; }
+.link-meta { font-size: 12px; font-weight: 400; color: {{subtext0}}; }
+.link-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background-color: rgba({{blue.rgb}}, 0.16); color: {{blue}}; }
+.link-badge.ok { background-color: rgba({{ok.rgb}}, 0.16); color: {{ok}}; }
+.link-badge.warn { background-color: rgba({{warn.rgb}}, 0.16); color: {{warn}}; }
+.link-badge.crit { background-color: rgba({{crit.rgb}}, 0.16); color: {{crit}}; }
+.link-card { background-color: rgba({{surface0.rgb}}, 0.50); border: 1px solid rgba({{text.rgb}}, 0.10); border-radius: 16px; padding: 12px; spacing: 8px; }
+.link-card.warn { background-color: rgba({{warn.rgb}}, 0.16); border-color: transparent; }
+.link-section { font-size: 11px; font-weight: 700; color: {{subtext0}}; }
+.link-figure { font-family: "JetBrains Mono"; font-size: 22px; font-weight: 700; font-feature-settings: "tnum"; color: {{text}}; }
+.link-row { min-height: 40px; spacing: 8px; border-radius: 12px; padding: 0 12px; spacing: 8px; font-size: 13px; }
+.link-row:hover { background-color: rgba({{blue.rgb}}, 0.16); }
+.link-btn { height: 36px; border-radius: 12px; background-color: {{surface0}}; color: {{text}}; font-size: 13px; font-weight: 700; padding: 0 12px; }
+.link-btn StIcon { icon-size: 16px; }
+.link-btn:hover, .link-btn:focus { background-color: rgba({{blue.rgb}}, 0.16); }
+.link-btn.primary { background-color: {{blue}}; color: {{crust}}; }
+.link-btn:insensitive, .link-btn.primary:insensitive { background-color: rgba({{surface0.rgb}}, 0.50); color: {{overlay1}}; }
+.link-head { spacing: 12px; padding: 0 4px 4px; }
+.link-grid { spacing: 8px; }
+.link-btns { spacing: 8px; }
+.link-btn.icon { width: 36px; padding: 0; }
+.link-btn-box { spacing: 8px; }
+.link-avatar { width: 36px; height: 36px; border-radius: 999px; background-color: {{surface1}}; font-size: 13px; font-weight: 700; color: {{text}}; }
+.link-name { font-size: 13px; font-weight: 700; color: {{text}}; }
+.link-bar-value.warn { color: {{warn}}; }
+.link-bar-value.crit { color: {{crit}}; }
+.link-bar-icon.off { color: {{overlay1}}; }
+.link-pop-body { spacing: 8px; }
+.link-figure-line { spacing: 4px; }

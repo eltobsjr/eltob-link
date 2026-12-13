@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+"""Lançador do serviço: a pasta deste arquivo entra no sys.path sozinha."""
+from link_service.service import main
+
+main()

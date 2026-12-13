@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <color name="launcher_background">#3daee9</color>
+
+    <!-- Whenever possible, don't hardcode colors here and rely on the default ones (eg: from the system or user theme) -->
+
+    <color name="eltob_crust">#181926</color>
+    <color name="eltob_mantle">#1e2030</color>
+    <color name="eltob_base">#24273a</color>
+    <color name="eltob_surface0">#363a4f</color>
+    <color name="eltob_surface1">#494d64</color>
+    <color name="eltob_surface2">#5b6078</color>
+    <color name="eltob_overlay">#6e738d</color>
+    <color name="eltob_sub">#a5adcb</color>
+    <color name="eltob_text">#cad3f5</color>
+    <color name="eltob_accent">#8aadf4</color>
+    <color name="eltob_ok">#a6da95</color>
+    <color name="eltob_warn">#eed49f</color>
+    <color name="eltob_crit">#ed8796</color>
+</resources>

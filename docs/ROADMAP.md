@@ -111,7 +111,7 @@ Cada fase termina com `make check` e `make test` passando.
 - [ ] Parear, usar cada seção e trocar de Wi-Fi nos dois aparelhos, inclusive voltando à rede anterior.
 - [ ] Suspender o PC, bloquear a tela e reiniciar.
 - [ ] Corrigir o que aparecer e conferir a paridade.
-- [ ] Desinstalar o Celular Indicator, tirar as referências na barra, no `apply.py` e nos READMEs, e arquivar o repositório.
+- [x] Desinstalar o Celular Indicator, tirar as referências na barra, no `apply.py` e nos READMEs, e arquivar o repositório.
 
 ## Paridade com o Celular Indicator
 

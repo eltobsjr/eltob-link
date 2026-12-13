@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Backend da extensão 'celular'. Fala com a extensão por linhas JSON no stdout.
+"""Canal adb do Eltob Link: fala com o serviço por linhas JSON no stdout.
 
 Subcomandos:
   mirror [opções]        acha (ou pareia por QR) o celular e roda o scrcpy como filho,

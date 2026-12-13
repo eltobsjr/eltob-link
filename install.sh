@@ -21,14 +21,6 @@ install -m 644 "$ROOT"/app/link_app/*.py "$DEST/app/link_app/"
     --out "$DEST/app/style.css" --title "Eltob Link"
 sed "s|@DEST@|$DEST|" "$ROOT/app/io.github.eltobsjr.Link.Window.desktop.in" > "$DATA_HOME/applications/io.github.eltobsjr.Link.Window.desktop"
 
-# pareamento antigo do Celular Indicator: aproveita, para não parear de novo
-OLD="$DATA_HOME/celular/last-device.json"
-[ -f "$OLD" ] && [ ! -f "$DEST/last-device.json" ] && cp "$OLD" "$DEST/"
-
-# scrcpy: copia o que o Celular Indicator baixou; sem ele, vale o do sistema
-if [ ! -x "$DEST/scrcpy/scrcpy" ] && [ -x "$DATA_HOME/celular/scrcpy/scrcpy" ]; then
-    cp -a "$DATA_HOME/celular/scrcpy" "$DEST/scrcpy"
-fi
 if [ ! -x "$DEST/scrcpy/scrcpy" ] && ! command -v scrcpy >/dev/null; then
     echo "AVISO: sem scrcpy o espelhamento não funciona"
 fi

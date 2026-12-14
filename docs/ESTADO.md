@@ -27,7 +27,7 @@ Acesso pelo celular, Terminal pelo celular e envio automático do que se copia; 
 
 Depois disso, direto na `main`: **«Todos os terminais»** (cada terminal novo abre no `tmux`) e **«Ver aqui»** (terminal dentro da janela), em [TERMINAL.md](TERMINAL.md). A lateral da janela voltou aos 232 px do desenho.
 
-Também na `main`: **controle de jogo** e **segunda tela** ([CONTROLE-E-SEGUNDA-TELA.md](CONTROLE-E-SEGUNDA-TELA.md)), testados só no PC. Depois deles, reorganizar pop-up, janela e app (pedido do dono).
+Também na `main`: **controle de jogo** e **segunda tela** ([CONTROLE-E-SEGUNDA-TELA.md](CONTROLE-E-SEGUNDA-TELA.md)), testados só no PC. Pop-up, janela e app reorganizados em torno deles (cartão «O celular neste PC»; Início do app por assunto).
 
 ## Próximos passos
 

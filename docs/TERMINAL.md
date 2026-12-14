@@ -4,7 +4,7 @@ Abrir os terminais do PC pelo app do Eltob Link. As sessões são do `tmux`.
 
 ## Como usar
 
-1. **No PC:** janela → Este PC → «Terminal pelo celular» (ou pop-up, aba Ajustes). Vem desligado e fica como você deixar.
+1. **No PC:** janela → Este PC → «Terminal», no cartão «O celular neste PC» (ou o mesmo cartão no pop-up). Vem desligado e fica como você deixar.
 2. **No celular:** botão «Terminal» no Início. Pede a digital ou o PIN, e de novo depois de um minuto fora do app.
 3. Escolha uma sessão ou toque em «Nova sessão».
 
@@ -60,7 +60,7 @@ O servidor do `tmux` é criado em um escopo próprio do systemd, para não morre
 
 Quem passa daqui executa comandos como você.
 
-- Desligado de fábrica, separado do «Acesso pelo celular»; desligado, nada escuta.
+- Desligado de fábrica, separado da «Tela e 2ª tela»; desligado, nada escuta.
 - Só o certificado de um aparelho pareado no KDE Connect passa.
 - **Funciona com o PC bloqueado.** A digital protege o app no celular; no PC, a barreira é o pareamento e o ajuste.
 - Fora de casa, use o Tailscale; não abra a porta no roteador.

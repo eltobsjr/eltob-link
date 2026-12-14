@@ -8,7 +8,7 @@ Cabeçalho do celular, nove ícones de aba, o nome da aba, o conteúdo (rola) e 
 
 | Aba | Conteúdo |
 |---|---|
-| Início | bateria, sinal, atalhos, mídia do celular, acesso pelo celular, último aviso |
+| Início | bateria, sinal, atalhos, mídia do celular, «O celular neste PC», último aviso |
 | Avisos | notificações, com responder e dispensar |
 | Mensagens | conversas e a conversa aberta, com envio e anexo |
 | Ligar | teclado, ligar, atender, desligar, histórico e contatos |
@@ -16,7 +16,7 @@ Cabeçalho do celular, nove ícones de aba, o nome da aba, o conteúdo (rola) e 
 | Arquivos | enviar, abrir os arquivos do celular, recebidos |
 | Apps | busca e apps para abrir em janela |
 | Tela | espelhar, navegação e volume, captura, câmera, ponto de acesso, não perturbe |
-| Ajustes | acesso pelo celular, sincronização e o estado dos dois canais; o resto fica na janela |
+| Ajustes | «O celular neste PC», sincronização e o estado dos dois canais; o resto fica na janela |
 
 **Espelhar aqui** (aba Tela) abre a tela do celular no lugar do pop-up: a janela do `scrcpy` sem borda, sempre por cima, com o nome e Voltar/Início/Recentes desenhados em volta pela extensão (`dock.js`). Não é uma janela dentro do pop-up: o pop-up do Shell fica acima de qualquer janela e roubaria os cliques. «Em janela» é o espelhamento de antes; só um dos dois por vez. O painel some na visão geral e ao minimizar, e fica acima de janelas em tela cheia só enquanto o Shell permitir.
 
@@ -32,7 +32,7 @@ Sem o celular ao alcance, as abas somem e ficam o motivo e o botão para resolve
 | Conversas | Tudo (SMS, avisos e ligações por hora), SMS, Avisos, Ligações |
 | Arquivos e fotos | enviar e recebidos; as fotos mais recentes |
 | Celular | espelhar e comandos à esquerda; apps, ponto de acesso e não perturbe à direita |
-| Este PC | tela e terminal pelo celular, endereço do Tailscale, sessões do `tmux` («Abrir aqui», «Nova sessão») |
+| Este PC | «O celular neste PC» (tela e 2ª tela, controle, terminal, todos os terminais), Tailscale, sessões do `tmux` («Ver aqui» ou separado) |
 | Ajustes | pareamento, diagnóstico, sincronização, qualidade da tela e proteções |
 
 Os nomes das abas do pop-up continuam valendo em `--page`: `model.route` leva cada um à seção e à parte certas.

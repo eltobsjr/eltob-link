@@ -105,7 +105,7 @@ Ligue a **Depuração por Wi-Fi** nas opções de desenvolvedor e, na janela do 
 sudo dnf install pipewire-gstreamer gstreamer1-plugin-openh264
 ```
 
-Na janela, em **Este PC**, ligue **Acesso pelo celular**; no app, toque em **Tela do PC**. Gestos, segurança e limites em [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
+Na janela, em **Este PC**, ligue **Tela e 2ª tela**; no app, toque em **Tela do PC**. Gestos, segurança e limites em [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
 
 ## Desenvolvimento
 

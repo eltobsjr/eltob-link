@@ -69,6 +69,18 @@ private fun GroupTitle(text: String) {
     Text(text.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Eltob.Sub, modifier = Modifier.padding(top = 4.dp))
 }
 
+/** Um assunto do Início: título e os atalhos dois a dois; o que o PC não oferece fica de fora. */
+@Composable
+private fun TileGroup(title: String, vararg tiles: Triple<Int, Pair<String, String>, () -> Unit>?) {
+    GroupTitle(title)
+    tiles.filterNotNull().chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (icon, text, action) -> Tile(icon, text.first, text.second, Modifier.weight(1f), action) }
+            if (row.size == 1) Box(Modifier.weight(1f))
+        }
+    }
+}
+
 @Composable
 fun HomeScreen(device: Device, activity: Activity, phoneBattery: Int?, onControl: () -> Unit) {
     var debugOn by remember { mutableStateOf(Wireless.watching(activity)) }
@@ -85,21 +97,21 @@ fun HomeScreen(device: Device, activity: Activity, phoneBattery: Int?, onControl
                 }
             }
         }
-        GroupTitle("Usar o PC")
-        val tiles = listOfNotNull(
+        TileGroup(
+            "Telas",
             Triple(R.drawable.ic_eltob_pc, "Tela do PC" to "Ver e controlar") { activity.startActivity(RemoteActivity.intent(activity, device.deviceId)) },
             Triple(R.drawable.ic_eltob_screen, "Segunda tela" to "Mais um monitor") { activity.startActivity(RemoteActivity.intent(activity, device.deviceId, second = true)) },
-            Triple(R.drawable.ic_eltob_gamepad, "Controle de jogo" to "Jogar no PC") { activity.startActivity(GamepadActivity.intent(activity, device.deviceId)) },
+        )
+        TileGroup(
+            "Controlar o PC",
+            device.loadedPlugins["MousePadPlugin"]?.let { Triple(R.drawable.ic_eltob_mouse, "Mouse e teclado" to "E o que está tocando", onControl) },
+            Triple(R.drawable.ic_eltob_gamepad, "Controle de jogo" to "Como um de Xbox") { activity.startActivity(GamepadActivity.intent(activity, device.deviceId)) },
+        )
+        TileGroup(
+            "Mais",
             Triple(R.drawable.ic_eltob_terminal, "Terminal" to "Comandos no PC") { activity.startActivity(TerminalActivity.intent(activity, device.deviceId)) },
-            device.loadedPlugins["MousePadPlugin"]?.let { Triple(R.drawable.ic_eltob_mouse, "Mouse e teclado" to "Controlar o PC", onControl) },
             device.loadedPlugins["FindRemoteDevicePlugin"]?.getUiMenuEntries()?.firstOrNull()?.let { e -> Triple(R.drawable.ic_eltob_bell, "Tocar o PC" to "Para achar o PC") { e.onClick(activity) } },
         )
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (icon, text, action) -> Tile(icon, text.first, text.second, Modifier.weight(1f), action) }
-                if (row.size == 1) Box(Modifier.weight(1f))
-            }
-        }
         val share = device.button("SharePlugin")
         val clipboard = device.button("ClipboardPlugin")
         if (share != null || clipboard != null) {
@@ -218,11 +230,14 @@ private fun Modifier.touchpad(mouse: MousePadPlugin) = pointerInput(mouse) {
 }
 
 @Composable
-fun ControlScreen(device: Device, onScreen: () -> Unit, onKeyboard: () -> Unit) {
+fun ControlScreen(device: Device, onScreen: () -> Unit, onGamepad: () -> Unit, onKeyboard: () -> Unit) {
     val mouse = device.loadedPlugins["MousePadPlugin"] as? MousePadPlugin
     EltobPage(scroll = false) {
         Header(R.drawable.ic_eltob_mouse, "Controle", "Mouse, teclado e mídia do PC")
-        EltobButton("Ver a tela do PC", kind = Kind.Primary, onClick = onScreen)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EltobButton("Ver a tela do PC", Modifier.weight(1f), Kind.Primary, onClick = onScreen)
+            EltobButton("Controle de jogo", Modifier.weight(1f), onClick = onGamepad)
+        }
         if (mouse == null) {
             Text("O controle do PC está desligado nos ajustes deste PC.", fontSize = 13.sp, color = Eltob.Sub)
             return@EltobPage

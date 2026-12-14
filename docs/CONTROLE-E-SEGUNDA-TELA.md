@@ -4,7 +4,7 @@ Usar o celular pareado como controle dos jogos do PC ou como mais um monitor. Os
 
 ## Controle de jogo
 
-1. **No PC:** ligue «Controle de jogo» (janela → Este PC, ou pop-up → Ajustes). Vem desligado.
+1. **No PC:** ligue «Controle de jogo» (janela → Este PC, ou pop-up → Início ou Ajustes; cartão «O celular neste PC»). Vem desligado.
 2. **No celular:** «Controle de jogo» no Início. A tela fica deitada.
 
 - O PC vê um **controle de Xbox 360** (`Eltob Link Controle`): Steam e a maioria dos jogos o reconhecem sem configurar.
@@ -21,7 +21,7 @@ O app manda o estado inteiro a cada mudança e uma vez por segundo. Se o PC pass
 
 ## Segunda tela
 
-Usa o mesmo caminho da [Tela do PC](TELA-DO-PC.md), então basta o «Acesso pelo celular» ligado. No app: «Segunda tela» no Início, ou o botão «2ª tela» na Tela do PC.
+Usa o mesmo caminho da [Tela do PC](TELA-DO-PC.md), então basta «Tela e 2ª tela» ligado. No app: «Segunda tela» no Início, ou o botão «2ª tela» na Tela do PC.
 
 - O GNOME ganha um monitor no formato do celular (até 1440 px no lado maior), à direita dos outros. A posição se muda em Configurações → Telas.
 - Arraste janelas para lá. Tocar na imagem clica ali.

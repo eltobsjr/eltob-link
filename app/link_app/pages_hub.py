@@ -250,31 +250,24 @@ class ThisPc(Page):
         self.app.toast('Vale para os terminais abertos a partir de agora' if widget.get_active() else
                        'Os próximos terminais abrem sem o tmux')
 
+    def access(self, prop, key, title, idle, busy):
+        """Uma linha por recurso: o que faz, quem está usando ou o erro, e o interruptor."""
+        data = self.app.client.get(prop) or {}
+        text = data.get('error') or (busy.format(data['client']) if data.get('client') else idle)
+        line = two_lines(title, text, self.toggle(key, bool(data.get('on')), title))
+        line.set_tooltip_text(text)
+        return line
+
     def build(self):
-        remote = self.app.client.get('Remote') or {}
-        access = self.app.client.get('Terminal') or {}
-        seen = remote.get('error') or (f"{remote['client']} está vendo a tela agora" if remote.get('client') else
-                                       'Ninguém vendo agora. O GNOME avisa enquanto ele vê.')
-        screen = card('Tela do PC no celular',
-                      two_lines('Acesso pelo celular', 'Ver, controlar e usar de 2ª tela',
-                                self.toggle('remote_access', bool(remote.get('on')), 'Acesso pelo celular')),
-                      label(seen, 'link-meta', wrap=True))
-        used = access.get('error') or (f"{access['client']} está com um terminal aberto" if access.get('client') else
-                                       'Só o celular pareado entra, mesmo com o PC bloqueado.')
         every = Gtk.Switch(active=term.hooked(), valign=Gtk.Align.CENTER, tooltip_text='Todos os terminais')
         every.connect('notify::active', self.switch_all)
-        shell = card('Terminal no celular',
-                     two_lines('Terminal pelo celular', 'Comandos neste PC',
-                               self.toggle('terminal_access', bool(access.get('on')), 'Terminal pelo celular')),
-                     label(used, 'link-meta', wrap=True),
-                     two_lines('Todos os terminais', 'Os novos já abrem no tmux', every))
-        gamepad = self.app.client.get('Gamepad') or {}
-        playing = gamepad.get('error') or (f"{gamepad['client']} é o controle agora" if gamepad.get('client') else
-                                           'No app: «Controle de jogo». Aparece como um controle de Xbox.')
-        controller = card('Celular como controle',
-                          two_lines('Controle de jogo', 'Jogar neste PC',
-                                    self.toggle('gamepad_access', bool(gamepad.get('on')), 'Controle de jogo')),
-                          label(playing, 'link-meta', wrap=True))
+        rows = [self.access(*entry) for entry in (
+            ('Remote', 'remote_access', 'Tela e 2ª tela', 'Ver, controlar e estender', '{} está vendo a tela'),
+            ('Gamepad', 'gamepad_access', 'Controle de jogo', 'Vale como um controle de Xbox', '{} é o controle agora'),
+            ('Terminal', 'terminal_access', 'Terminal', 'Comandos, mesmo com o PC bloqueado', '{} está num terminal'))]
+        screen = card('O celular neste PC', *rows,
+                      two_lines('Todos os terminais', 'Os novos já abrem no tmux', every),
+                      label('Só o celular pareado entra. No app, tudo está no Início.', 'link-meta', wrap=True))
         away = card('Fora de casa', two_lines('Tailscale', self.address,
                                               button('Copiar', self.copy_address, valign=Gtk.Align.CENTER)),
                     label('No app do celular, adicione este endereço em «Adicionar pelo IP».', 'link-meta', wrap=True)
@@ -296,7 +289,7 @@ class ThisPc(Page):
                                 button('Atualizar', self.load, icon='view-refresh-symbolic')),
                         meta=f'{len(self.sessions)} abertas' if len(self.sessions) != 1 else '1 aberta')
         self.body.set_vexpand(True)
-        self.body.append(columns(box(screen, controller, shell, away), box(grow(sessions))))
+        self.body.append(columns(box(screen, away), box(grow(sessions))))
 
     def copy_address(self):
         self.app.get_clipboard().set(self.address)

@@ -78,7 +78,8 @@ class TabFragment : Fragment() {
                     val main = activity as MainActivity
                     when (requireArguments().getString(TAB)) {
                         SEND -> SendScreen(device.name, { picker.launch("*/*") }, { picker.launch("image/*") }, ::askText)
-                        CONTROL -> ControlScreen(device, { startActivity(RemoteActivity.intent(main, deviceId)) }) {
+                        CONTROL -> ControlScreen(device, { startActivity(RemoteActivity.intent(main, deviceId)) },
+                            { startActivity(GamepadActivity.intent(main, deviceId)) }) {
                             device.loadedPlugins["MousePadPlugin"]?.getUiButtons()?.firstOrNull()?.onClick(main)
                         }
                         else -> SettingsScreen(

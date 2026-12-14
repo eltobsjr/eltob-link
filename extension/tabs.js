@@ -65,11 +65,7 @@ function inicio(ui) {
                 button('', 'next', act('Next'), '', 'Próxima'))]));
     }
 
-    const remote = ui.data('Remote') ?? {};
-    const text = remote.client ? `${remote.client} está vendo a tela`
-        : remote.on ? 'O celular pareado pode ver e controlar este PC' : 'Ver e controlar este PC pelo celular';
-    out.push(card('', [item({title: 'Acesso pelo celular', detail: text,
-        end: toggle(!!remote.on, on => ui.setting('remote_access', on), 'Acesso pelo celular')})], '', remote.client ? 'warn' : ''));
+    out.push(access(ui));
 
     const last = v.notifications[0];
     if (last) {
@@ -321,22 +317,27 @@ function tela(ui) {
 
 // ---- Ajustes
 
+// o que o celular pode fazer neste PC: o mesmo cartão no Início e nos Ajustes
+function access(ui) {
+    const rows = [
+        ['Remote', 'remote_access', 'Tela e 2ª tela', 'Ver, controlar e estender', name => `${name} está vendo a tela`],
+        ['Gamepad', 'gamepad_access', 'Controle de jogo', 'Jogar neste PC', name => `${name} é o controle agora`],
+        ['Terminal', 'terminal_access', 'Terminal', 'Mesmo com o PC bloqueado', name => `${name} está num terminal`],
+    ].map(([prop, key, title, idle, busy]) => {
+        const data = ui.data(prop) ?? {};
+        return item({title, detail: data.error || (data.client ? busy(data.client) : idle),
+            end: toggle(!!data.on, on => ui.setting(key, on), title)});
+    });
+    const used = ['Remote', 'Gamepad', 'Terminal'].some(prop => ui.data(prop)?.client);
+    return card('O celular neste PC', rows, '', used ? 'warn' : '');
+}
+
 function ajustes(ui) {
     const settings = ui.data('Settings') ?? {};
-    const remote = ui.data('Remote') ?? {};
-    const terminal = ui.data('Terminal') ?? {};
-    const gamepad = ui.data('Gamepad') ?? {};
     const flag = (key, title, detail) => item({title, detail, end: toggle(!!settings[key], on => ui.setting(key, on), title)});
     const adb = {online: 'Conectada', offline: 'Fora de alcance', never: 'Não pareada', unknown: 'Pareada'}[ui.state?.adb] ?? 'Sem resposta';
     return [
-        card('Tela do PC no celular', [item({title: 'Acesso pelo celular', detail: remote.error || 'Só o celular pareado entra',
-            end: toggle(!!remote.on, on => ui.setting('remote_access', on), 'Acesso pelo celular')})]),
-        card('Terminal no celular', [item({title: 'Terminal pelo celular',
-            detail: terminal.error || (terminal.client ? `${terminal.client} está com um terminal aberto` : 'Funciona com o PC bloqueado'),
-            end: toggle(!!terminal.on, on => ui.setting('terminal_access', on), 'Terminal pelo celular')})]),
-        card('Celular como controle', [item({title: 'Controle de jogo',
-            detail: gamepad.error || (gamepad.client ? `${gamepad.client} é o controle agora` : 'Jogar neste PC'),
-            end: toggle(!!gamepad.on, on => ui.setting('gamepad_access', on), 'Controle de jogo')})]),
+        access(ui),
         card('Sincronização', [
             flag('auto_clipboard', 'Enviar o que eu copiar', 'PC → celular, sozinho'),
             flag('sync_dnd', 'Não perturbe junto com o PC', 'Usa a Depuração por Wi-Fi'),
@@ -352,7 +353,7 @@ function ajustes(ui) {
 
 // sig: o que, mudando, obriga a redesenhar. open: o que pedir quando a aba aparece.
 export const PANES = {
-    inicio: {build: inicio, keys: ['State', 'Media', 'Remote']},
+    inicio: {build: inicio, keys: ['State', 'Media', 'Remote', 'Gamepad', 'Terminal']},
     avisos: {build: avisos, keys: ['Notifications']},
     mensagens: {build: mensagens, keys: ['Conversations', 'Messages', 'Contacts'], open: ui => ui.call('LoadConversations')},
     ligar: {build: ligar, keys: ['Desk', 'Contacts'], open: ui => adbReady(ui) && action(ui, 'calllog')},

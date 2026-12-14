@@ -32,7 +32,7 @@ v="$HOME/.local/share/eltob-link/venv"
 cp "$ROOT"/tests/rig/harness/* "$EXT/rig-harness@local/"
 dconf dump /org/gnome/shell/extensions/ > "$WORK/ext.dconf"
 dconf dump /org/gnome/desktop/interface/ > "$WORK/iface.dconf"
-ENABLED="[$(printf "'%s'," "${LIST[@]}")'link@eltobsjr.gmail.com','rig-harness@local']"
+ENABLED="[$(printf "'%s'," "${LIST[@]}")'link@eltobsjr.github.io','rig-harness@local']"
 
 cat > "$WORK/run.sh" <<RUN
 set -e

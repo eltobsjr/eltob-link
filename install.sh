@@ -63,7 +63,7 @@ cat > "$BUS_DIR/io.github.eltobsjr.Link.service" <<UNIT
 Name=io.github.eltobsjr.Link
 Exec=/usr/bin/python3 "$DEST/service/eltob-linkd"
 UNIT
-UUID="link@eltobsjr.gmail.com"
+UUID="link@eltobsjr.github.io"
 EXT="$DATA_HOME/gnome-shell/extensions/$UUID"
 mkdir -p "$EXT/icons/glass"
 install -m 644 "$ROOT"/extension/*.js "$ROOT/extension/metadata.json" "$EXT/"

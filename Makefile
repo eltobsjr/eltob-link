@@ -26,6 +26,6 @@ install:
 	@./install.sh
 
 uninstall:
-	@rm -rf "$${XDG_DATA_HOME:-$$HOME/.local/share}/gnome-shell/extensions/link@eltobsjr.gmail.com" "$${XDG_DATA_HOME:-$$HOME/.local/share}/eltob-link" "$${XDG_DATA_HOME:-$$HOME/.local/share}/applications/io.github.eltobsjr.Link.Window.desktop" "$${XDG_DATA_HOME:-$$HOME/.local/share}/dbus-1/services/io.github.eltobsjr.Link.service"
+	@rm -rf "$${XDG_DATA_HOME:-$$HOME/.local/share}/gnome-shell/extensions/link@eltobsjr.github.io" "$${XDG_DATA_HOME:-$$HOME/.local/share}/eltob-link" "$${XDG_DATA_HOME:-$$HOME/.local/share}/applications/io.github.eltobsjr.Link.Window.desktop" "$${XDG_DATA_HOME:-$$HOME/.local/share}/dbus-1/services/io.github.eltobsjr.Link.service"
 	@grep -ls "^X-Eltob-Link=" "$${XDG_DATA_HOME:-$$HOME/.local/share}"/applications/org.kde.kdeconnect.*.desktop | xargs -r rm -f
 	@echo "Removido."

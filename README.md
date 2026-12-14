@@ -85,7 +85,7 @@ make apk        # compila o app do celular (precisa do Android SDK)
 Saia e entre na sessão e ligue o ícone:
 
 ```bash
-gnome-extensions enable link@eltobsjr.gmail.com
+gnome-extensions enable link@eltobsjr.github.io
 ```
 
 > Não use junto com o GSConnect: os dois disputam a porta 1716.

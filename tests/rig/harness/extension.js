@@ -71,7 +71,7 @@ export default class Harness extends Extension {
     async _run() {
         const dir = GLib.getenv('RIG_DIR');
         await wait(7000);
-        const link = Main.panel.statusArea['link@eltobsjr.gmail.com'];
+        const link = Main.panel.statusArea['link@eltobsjr.github.io'];
         if (!link)
             return L('ERRO sem o indicador', Object.keys(Main.panel.statusArea).join(','));
         post('1', 'Gmail', 'Reunião remarcada', 'Para quinta, às 10h');

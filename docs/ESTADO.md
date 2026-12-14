@@ -98,7 +98,7 @@ Fora do projeto, também mudou: a `eltob-sidebar` e o `~/.config/eltob-theme/app
 
 | Sintoma | O que fazer |
 |---|---|
-| Ícone não aparece | `gnome-extensions info link@eltobsjr.gmail.com` e `journalctl --user -b \| grep -i eltob` |
+| Ícone não aparece | `gnome-extensions info link@eltobsjr.github.io` e `journalctl --user -b \| grep -i eltob` |
 | Serviço «not activatable» | `busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig` |
 | Celular não aparece | mesmo Wi-Fi; abrir o app no celular; `kdeconnect-cli -l` |
 | Tela não espelha | ligar a Depuração por Wi-Fi no celular; a janela tem diagnóstico |

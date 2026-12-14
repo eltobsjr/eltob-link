@@ -51,6 +51,13 @@ def state(payload):
     return out
 
 
+def summary(state):
+    """O que a janela mostra no teste dos botões: nomes apertados e o analógico esquerdo."""
+    down = [name for name, code in KEYS.items() if state[EV_KEY, code]]
+    down += [name for name, code in TRIGGERS.items() if state[EV_ABS, {'lt': ABS_Z, 'rt': ABS_RZ}[name]] > 0]
+    return {'down': sorted(down), 'x': round(state[EV_ABS, ABS_X] / 32767, 2), 'y': round(state[EV_ABS, ABS_Y] / 32767, 2)}
+
+
 def changes(before, after):
     """[(tipo, código, valor)] do que mudou de um estado para o outro."""
     return [(*key, value) for key, value in after.items() if before[key] != value]

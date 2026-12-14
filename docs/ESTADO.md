@@ -21,6 +21,10 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 Última verificação (2026-12-14): `make check`, `make lint`, `make test` (119 testes Python e 9 de Node), `make apk` e o rig sem erro.
 
+## Janela com uma página por função (2026-12-14)
+
+Menu em «Celular no PC» e «PC no celular», Ajustes em quatro abas ([INTERFACE.md](INTERFACE.md)). Conferida no rig; teste dos botões e terminal embutido conferidos num compositor isolado. Falta ver em uso: salvar e copiar foto, «Por app» e o teste dos botões com o celular de verdade (precisa do `eltob-linkd` reiniciado).
+
 ## Ligado neste PC (2026-12-14)
 
 Acesso pelo celular, Terminal pelo celular e envio automático do que se copia; extensão `link@eltobsjr.github.io` habilitada; aviso privado de falhas ligado no GitHub. No app, o «Som» da Tela do PC vem desligado: tocar uma vez, ele lembra.

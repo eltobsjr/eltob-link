@@ -20,6 +20,7 @@ from .widgets import (
     load_thumbnails,
     row,
     steps,
+    switch,
     thumbnail,
     two_lines,
 )
@@ -87,6 +88,22 @@ class Page(Gtk.ScrolledWindow):
                          button('Parear', lambda: self.app.show_page('pareamento'), 'primary'))
 
 
+def media_card(app):
+    """O que toca no celular; o mesmo cartão no Início e nos Controles."""
+    media = app.client.get('Media') or {}
+    if not media.get('title'):
+        return card('Tocando no celular', label('Nada tocando.', 'link-meta'))
+
+    def act(name):
+        return lambda: app.client.call('MediaAction', '(s)', name)
+    return card('Tocando no celular',
+                two_lines(media['title'], ' · '.join(filter(None, [media.get('artist'), media.get('player')]))),
+                buttons(button('', act('Previous'), icon='media-skip-backward-symbolic'),
+                        button('', act('PlayPause'), 'primary', icon=(
+                            'media-playback-pause-symbolic' if media.get('playing') else 'media-playback-start-symbolic')),
+                        button('', act('Next'), icon='media-skip-forward-symbolic')))
+
+
 class Home(Page):
     keys = ('State', 'Media', 'Files', 'Conversations', 'Notifications')
 
@@ -119,7 +136,7 @@ class Home(Page):
             self.body.append(card('Nada para mostrar', label(text, 'link-meta', wrap=True), action))
             return
         self.body.append(columns(box(self.news(state), grow(self.received())),
-                                 box(self.playing(), self.gallery(), self.shortcuts(state))))
+                                 box(media_card(self.app), self.gallery(), self.shortcuts(state))))
 
     def news(self, state):
         rows = []
@@ -142,21 +159,6 @@ class Home(Page):
                           button('Abrir', lambda u=item['url']: Gtk.UriLauncher(uri=u).launch(self.app, None, None)))
                 for item in (self.app.client.get('Files') or {}).get('received', [])[:4]]
         return card('Recebidos do celular', *(rows or [label('Nada recebido ainda.', 'link-meta')]))
-
-    def playing(self):
-        media = self.app.client.get('Media') or {}
-        if not media.get('title'):
-            return card('Tocando no celular', label('Nada tocando.', 'link-meta'))
-
-        def act(name):
-            return lambda: self.app.client.call('MediaAction', '(s)', name)
-        return card('Tocando no celular',
-                    two_lines(media['title'], ' · '.join(filter(None, [media.get('artist'), media.get('player')]))),
-                    buttons(button('', act('Previous'), icon='media-skip-backward-symbolic'),
-                            button('', act('PlayPause'), 'primary', icon=(
-                                'media-playback-pause-symbolic' if media.get('playing')
-                                else 'media-playback-start-symbolic')),
-                            button('', act('Next'), icon='media-skip-forward-symbolic')))
 
     def shortcuts(self, state):
         return card('Ações rápidas',
@@ -181,37 +183,51 @@ class Home(Page):
 
 
 class Settings(Page):
-    keys = ('State', 'Diagnosis', 'Settings', 'Desk')
+    """Base das quatro abas de Ajustes."""
+    keys = ('State', 'Settings')
 
-    def heading(self):
-        return 'Ajustes', 'Valem na hora', model.BADGES.get(model.status(self.app.state))
+    def save(self, key, value):
+        self.app.client.call('SetSetting', '(ss)', key, json.dumps(value))
+
+    def toggle(self, key, text, detail=''):
+        settings = self.app.client.get('Settings') or {}
+        return two_lines(text, detail, switch(settings.get(key), text, lambda on: self.save(key, on)))
+
+    def choice(self, key, text, values, names):
+        settings = self.app.client.get('Settings') or {}
+        out = Gtk.DropDown.new_from_strings(names)
+        out.set_valign(Gtk.Align.CENTER)
+        out.set_selected(values.index(settings[key]) if settings.get(key) in values else 0)
+        out.connect('notify::selected', lambda w, _p: self.save(key, values[w.get_selected()]))
+        return two_lines(text, '', out)
+
+
+class Connection(Settings):
+    keys = ('State', 'Diagnosis', 'Desk')
 
     def build(self):
         state, client = self.app.state, self.app.client
         dev = (state or {}).get('device')
-        kde_text = 'Pareado' if dev else 'Não pareado'
         adb_text, adb_kind = model.adb_status(state)
         paired_adb = (state or {}).get('adb') not in (None, 'never')
         desk = client.get('Desk') or {}
-        helper = card('Reconexão sozinha',
-                      label('O Eltob Link do celular religa a Depuração por Wi-Fi quando ele troca de rede.',
-                            'link-meta', wrap=True),
-                      button('Instalando…' if 'helper' in desk.get('busy', []) else 'Instalar no celular',
-                             (lambda: client.call('Action', '(sas)', 'helper', [])) if paired_adb else None,
-                             icon='phone-symbolic'))
         this = card(
             'Este celular',
-            two_lines('Eltob Link', model.device_name(state) if dev else 'Obrigatório',
-                      badge(kde_text, 'ok' if dev else 'warn')),
-            two_lines('Depuração por Wi-Fi', 'Tela e chamadas', badge(adb_text, adb_kind)),
+            two_lines('Eltob Link', f'{model.device_name(state)} · obrigatório' if dev else 'Obrigatório',
+                      badge('Pareado' if dev else 'Não pareado', 'ok' if dev else 'warn')),
+            two_lines('Depuração por Wi-Fi', 'Tela, apps, chamadas e controles', badge(adb_text, adb_kind)),
             buttons(button('Parear', lambda: self.app.show_page('pareamento'), 'primary'),
-                    button('Diagnosticar', lambda: client.call('Diagnose'))),
-            buttons(button('Desparear', (lambda: self.app.confirm(
+                    button('Desparear', (lambda: self.app.confirm(
                         'Desparear o celular?', 'Notificações e arquivos param até parear de novo.',
                         lambda: client.call('Unpair', '(s)', dev['id']))) if dev else None, 'danger'),
                     button('Esquecer no adb', (lambda: self.app.confirm(
                         'Esquecer a Depuração por Wi-Fi?', 'Tela e chamadas param até parear de novo.',
                         lambda: client.call('ForgetAdb'))) if paired_adb else None, 'danger')))
+        helper = card('Reconexão sozinha',
+                      label('O app religa a Depuração por Wi-Fi quando o celular troca de rede.', 'link-meta', wrap=True),
+                      button('Instalando…' if 'helper' in desk.get('busy', []) else 'Instalar no celular',
+                             (lambda: client.call('Action', '(sas)', 'helper', [])) if paired_adb else None,
+                             icon='phone-symbolic'))
         diagnosis = client.get('Diagnosis') or {}
         lines = [row(badge({'ok': 'ok', 'warn': 'atenção', 'error': 'erro'}[i['level']], LEVELS[i['level']]),
                      label(i['text'], wrap=True, hexpand=True)) for i in diagnosis.get('items', [])]
@@ -221,44 +237,44 @@ class Settings(Page):
             lines.append(label(diagnosis['text'], 'link-name', wrap=True))
             if diagnosis.get('hint'):
                 lines.append(label(diagnosis['hint'], 'link-meta', wrap=True))
-        right = card('Diagnóstico', *lines) if lines else card(
-            'Diagnóstico', label('Verifica o PC, a rede, o adb e o celular.', 'link-meta', wrap=True))
-        self.body.append(columns(box(this, helper, right), box(*self.options())))
+        if not lines:
+            lines.append(label('Verifica o PC, a rede, o adb e o celular.', 'link-meta', wrap=True))
+        right = card('Diagnóstico', *lines,
+                     button('Diagnosticar de novo' if diagnosis else 'Diagnosticar', lambda: client.call('Diagnose')))
+        self.body.append(columns(box(this, grow(helper)), box(grow(right))))
 
-    def options(self):
-        settings = self.app.client.get('Settings') or {}
-        if not settings:
-            return []
 
-        def switch(key, text, detail=''):
-            out = Gtk.Switch(active=settings[key], valign=Gtk.Align.CENTER)
-            out.connect('notify::active', lambda w, _p: self.save(key, w.get_active()))
-            return two_lines(text, detail, out)
+class Sync(Settings):
+    def build(self):
+        self.body.append(card('Sincronização',
+                              self.toggle('auto_clipboard', 'Enviar o que eu copiar', 'PC → celular, sozinho'),
+                              self.toggle('sync_dnd', 'Não perturbe junto com o PC', 'Usa a Depuração por Wi-Fi')))
 
-        def choice(key, text, values, names):
-            out = Gtk.DropDown.new_from_strings(names)
-            out.set_valign(Gtk.Align.CENTER)
-            out.set_selected(values.index(settings[key]) if settings[key] in values else 0)
-            out.connect('notify::selected', lambda w, _p: self.save(key, values[w.get_selected()]))
-            return two_lines(text, '', out)
-        sync = card('Sincronização',
-                    switch('auto_clipboard', 'Enviar o que eu copiar', 'PC → celular, sozinho'),
-                    switch('sync_dnd', 'Não perturbe junto com o PC', 'Usa a Depuração por Wi-Fi'))
-        screen = card('Tela do celular',
-                      choice('max_size', 'Resolução', [0, 1920, 1280, 1024, 800], ['Original', '1920', '1280', '1024', '800']),
-                      choice('max_fps', 'Quadros por segundo', [30, 60, 90, 120], ['30', '60', '90', '120']),
-                      choice('bit_rate', 'Qualidade', [4, 8, 16, 24], ['4 Mbps', '8 Mbps', '16 Mbps', '24 Mbps']),
-                      choice('render_driver', 'Renderizador', ['opengl', 'opengles2', 'software', 'auto'],
-                             ['OpenGL', 'OpenGL ES 2', 'Software', 'Automático']),
-                      switch('audio', 'Áudio no PC'), switch('turn_screen_off', 'Apagar a tela do celular'),
-                      switch('stay_awake', 'Manter o celular acordado'), switch('free_resize', 'Redimensionar livre'),
-                      switch('fullscreen', 'Tela cheia'), switch('always_on_top', 'Sempre no topo'))
-        safety = card('Proteções', switch('gpu_safe', 'Só a GPU integrada', 'Evita travamentos com a NVIDIA'),
-                      switch('resource_limits', 'Limite de memória e CPU', 'Encerra o espelhamento que passar'))
-        return [sync, screen, safety]
 
-    def save(self, key, value):
-        self.app.client.call('SetSetting', '(ss)', key, json.dumps(value))
+class Mirroring(Settings):
+    def build(self):
+        if not self.app.client.get('Settings'):
+            return
+        image = card('Imagem',
+                     self.choice('max_size', 'Resolução', [0, 1920, 1280, 1024, 800],
+                                 ['Original', '1920', '1280', '1024', '800']),
+                     self.choice('max_fps', 'Quadros por segundo', [30, 60, 90, 120], ['30', '60', '90', '120']),
+                     self.choice('bit_rate', 'Qualidade', [4, 8, 16, 24], ['4 Mbps', '8 Mbps', '16 Mbps', '24 Mbps']),
+                     self.choice('render_driver', 'Renderizador', ['opengl', 'opengles2', 'software', 'auto'],
+                                 ['OpenGL', 'OpenGL ES 2', 'Software', 'Automático']))
+        behaviour = card('Comportamento', *[self.toggle(key, text) for key, text in (
+            ('audio', 'Áudio no PC'), ('turn_screen_off', 'Apagar a tela do celular'),
+            ('stay_awake', 'Manter o celular acordado'), ('free_resize', 'Redimensionar livre'),
+            ('fullscreen', 'Tela cheia'), ('always_on_top', 'Sempre no topo'))])
+        self.body.append(columns(box(grow(image)), box(grow(behaviour))))
+
+
+class Protections(Settings):
+    def build(self):
+        self.body.append(card('Proteções',
+                              self.toggle('gpu_safe', 'Só a GPU integrada', 'Evita travamentos com a NVIDIA'),
+                              self.toggle('resource_limits', 'Limite de memória e CPU',
+                                          'Encerra o espelhamento que passar')))
 
 
 class Pairing(Page):

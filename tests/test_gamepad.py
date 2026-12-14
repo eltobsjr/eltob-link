@@ -31,6 +31,13 @@ class StateTest(unittest.TestCase):
                 pad.state(payload)
 
 
+class SummaryTest(unittest.TestCase):
+    def test_what_the_window_lights_up(self):
+        payload = json.dumps({'b': 1 << pad.BUTTONS.index('a') | 1 << pad.BUTTONS.index('lb'), 'rt': 0.5, 'lx': -1})
+        self.assertEqual(pad.summary(pad.state(payload)), {'down': ['a', 'lb', 'rt'], 'x': -1.0, 'y': 0.0})
+        self.assertEqual(pad.summary(pad.neutral()), {'down': [], 'x': 0.0, 'y': 0.0})
+
+
 @unittest.skipUnless(__import__('shutil').which('openssl'), 'sem openssl')
 class ServerTest(unittest.TestCase):
     """O servidor de verdade, com o controle trocado por um arquivo de eventos."""
@@ -72,6 +79,7 @@ class ServerTest(unittest.TestCase):
             while not (self.log.exists() and self.log.read_text()):
                 self.assertLess(time.monotonic(), limit)
                 time.sleep(0.05)
+        self.assertEqual(json.loads(self.server.stdout.readline()), {'event': 'pad', 'down': ['a'], 'x': 0.0, 'y': 0.0})
         self.assertEqual(json.loads(self.server.stdout.readline()), {'event': 'gone'})
         a = [pad.EV_KEY, pad.KEYS['a']]
         self.assertEqual([json.loads(line) for line in self.log.read_text().splitlines()], [[a + [1]], [a + [0]], 'fim'])

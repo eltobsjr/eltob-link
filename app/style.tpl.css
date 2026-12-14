@@ -1,9 +1,9 @@
 /* Janela do Eltob Link (GTK4), com os tokens do Padrão Eltob. */
 window.link { background-color: {{base}}; color: {{text}}; font-size: 13px; }
 .link-side { padding: 12px; background-color: {{mantle}}; border-right: 1px solid rgba({{text.rgb}}, 0.10); }
-.link-side > box > button { min-height: 36px; padding: 0 12px; border-radius: 12px; background: none; box-shadow: none; color: {{text}}; font-weight: 700; }
-.link-side > box > button:hover { background-color: rgba({{blue.rgb}}, 0.16); }
-.link-side > box > button:checked { background-color: rgba({{blue.rgb}}, 0.22); color: {{blue}}; }
+.link-nav > button { min-height: 30px; padding: 0 10px; border-radius: 12px; background: none; box-shadow: none; color: {{text}}; font-weight: 700; }
+.link-nav > button:hover { background-color: rgba({{blue.rgb}}, 0.16); }
+.link-nav > button:checked { background-color: rgba({{blue.rgb}}, 0.22); color: {{blue}}; }
 .link-count { padding: 0 8px; border-radius: 999px; background-color: {{blue}}; color: {{crust}}; font-size: 11px; font-weight: 700; }
 .link-screen { padding: 12px; min-height: 96px; border-radius: 16px; background-color: {{crust}}; color: {{subtext0}}; }
 .link-title { font-size: 15px; font-weight: 700; }
@@ -54,6 +54,15 @@ button.link-btn.key { min-height: 36px; font-size: 15px; font-family: "JetBrains
 .link switch:checked { background-color: {{blue}}; }
 .link switch:checked > slider { background-color: {{crust}}; }
 .link-app { padding: 12px 4px; }
+.link-group { padding: 6px 10px 2px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: {{subtext0}}; }
+.link-battery { font-family: "JetBrains Mono"; font-size: 12px; font-weight: 700; color: {{ok}}; }
+.link-hint { font-size: 12px; font-weight: 700; color: {{blue}}; }
+.link-pad { min-width: 30px; min-height: 22px; padding: 2px 8px; border-radius: 999px; background-color: {{surface0}}; font-size: 11px; font-weight: 700; }
+.link-pad.round { min-width: 36px; min-height: 36px; padding: 0; font-size: 13px; }
+.link-pad.on { background-color: {{blue}}; color: {{crust}}; }
+.link-padarea { padding: 16px 8px; }
+.link-stick { border-radius: 999px; background-color: {{crust}}; }
+.link-knob { border-radius: 999px; background-color: {{blue}}; }
 @define-color link_term_bg {{crust}};
 @define-color link_term_fg {{text}};
 @define-color link_term_0 {{surface1}};

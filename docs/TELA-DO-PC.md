@@ -4,7 +4,7 @@ Ver e controlar o PC pelo app do Eltob Link. Experimental, só GNOME (Wayland). 
 
 ## Como usar
 
-1. **No PC**, ligue o acesso: «Tela e 2ª tela», no cartão «O celular neste PC» (janela → Este PC, ou pop-up → Início ou Ajustes). Vem desligado e fica como você deixar, inclusive depois de reiniciar.
+1. **No PC**, ligue o acesso: «Tela e 2ª tela», no cartão «O celular neste PC» (janela → Tela e 2ª tela, ou pop-up → Início ou Ajustes). Vem desligado e fica como você deixar, inclusive depois de reiniciar.
 2. **No celular**, toque em «Tela do PC» (tela inicial) ou «Ver a tela do PC» (aba Controle).
 
 Os dois precisam estar pareados no KDE Connect e se enxergar pela rede. Não há outro pareamento.

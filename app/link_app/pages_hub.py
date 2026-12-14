@@ -1,4 +1,4 @@
-"""As seções que juntam várias páginas (Conversas, Arquivos e fotos), o Celular e o Este PC."""
+"""Os Ajustes em abas e as três páginas do PC no celular: 2ª tela, controle de jogo e terminal."""
 import json
 import shutil
 import subprocess
@@ -9,10 +9,8 @@ from pathlib import Path
 from gi.repository import Gio, GLib, Gtk
 
 from . import model, terminal
-from .pages import Page, columns
-from .pages_desk import action
-from .pages_phone import entry
-from .widgets import avatar, box, button, buttons, card, clear, clickable, grow, label, row, two_lines
+from .pages import Page
+from .widgets import badge, box, button, buttons, card, clear, clickable, fixed, grow, label, row, scrolled, switch, two_lines
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'remote'))
 import terminal_lib as term  # noqa: E402
@@ -21,10 +19,10 @@ import terminal_lib as term  # noqa: E402
 class Group(Gtk.Box):
     """Uma seção com partes: um seletor no cabeçalho troca a página mostrada."""
 
-    def __init__(self, app, title, parts, on_part=None):
+    def __init__(self, app, title, parts):
         """`parts`: [(nome, rótulo, página, subtítulo)]."""
         super().__init__(orientation=Gtk.Orientation.VERTICAL, hexpand=True, vexpand=True)
-        self.app, self.title, self.on_part = app, title, on_part
+        self.app, self.title = app, title
         self.parts = {name: (page, subtitle) for name, _text, page, subtitle in parts}
         self.current = parts[0][0]
         self.stack = Gtk.Stack(vexpand=True, hexpand=True, vhomogeneous=False, hhomogeneous=False)
@@ -50,8 +48,6 @@ class Group(Gtk.Box):
     def select(self, part):
         if part in self.parts:
             self.current = part
-        if self.on_part:
-            self.on_part(self.current)
         self.tabs[self.current].set_active(True)
         self.stack.set_visible_child(self.page)
 
@@ -66,95 +62,6 @@ class Group(Gtk.Box):
 
     def opened(self):
         self.page.opened()
-
-
-class Phone(Page):
-    """O celular: espelhar e comandar à esquerda, apps à direita. O campo de busca fica no lugar."""
-
-    keys = ('State', 'Desk', 'Mirror')
-
-    def __init__(self, app):
-        super().__init__(app)
-
-        def act(text, name, css=''):
-            return button(text, action(app, name), css)
-
-        self.status = label('', 'link-meta', wrap=True, halign=Gtk.Align.CENTER)
-        screen_face = box(Gtk.Image(icon_name='phone-symbolic', pixel_size=32), self.status, css='link-screen',
-                          valign=Gtk.Align.FILL)
-        for child in (screen_face.get_first_child(), screen_face.get_last_child()):
-            child.set_vexpand(True)
-        screen_face.get_first_child().set_valign(Gtk.Align.END)
-        screen_face.get_last_child().set_valign(Gtk.Align.START)
-        self.mirrors = box(spacing=4)
-        screen = card('Tela', grow(screen_face), self.mirrors,
-                      buttons(act('Voltar', 'back'), act('Início', 'home'), act('Recentes', 'recents')),
-                      buttons(act('Volume −', 'volume-down'), act('Volume +', 'volume-up'), act('Ligar/desligar', 'power')),
-                      buttons(act('Captura', 'screenshot'), act('Câmera', 'camera'), act('Última foto', 'pull-photo')))
-        screen.set_size_request(320, -1)
-
-        self.search = entry('Procurar app')
-        self.search.connect('changed', lambda *_: self.fill_apps())
-        self.grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=8, row_spacing=8,
-                                max_children_per_line=5, min_children_per_line=3, homogeneous=True,
-                                valign=Gtk.Align.START)
-        self.note = label('', 'link-meta')
-        scroll = Gtk.ScrolledWindow(child=self.grid, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
-        apps = card('Apps', row(self.search, button('', action(app, 'apps'), icon='view-refresh-symbolic')),
-                    self.note, scroll)
-        self.dnd = Gtk.Switch(valign=Gtk.Align.CENTER)
-        self.dnd_handler = self.dnd.connect('notify::active', lambda w, _p: app.client.call(
-            'Action', '(sas)', 'dnd', ['on' if w.get_active() else 'off']))
-        extra = card('No celular',
-                     two_lines('Ponto de acesso', 'Usar a internet dele', act('Abrir', 'hotspot')),
-                     two_lines('Não perturbe', 'No celular', self.dnd))
-        right = box(grow(apps), extra, hexpand=True)
-        self.content = row(screen, right, vexpand=True)
-        self.body.set_vexpand(True)
-
-    def heading(self):
-        return 'Celular', 'Espelhar a tela e abrir apps em janelas', model.BADGES.get(model.status(self.app.state))
-
-    def opened(self):
-        if model.adb_ready(self.app.state) and not (self.app.client.get('Desk') or {}).get('apps'):
-            self.app.client.call('Action', '(sas)', 'apps', [])
-
-    def update(self):
-        if not model.adb_ready(self.app.state):
-            clear(self.body)
-            self.need_adb()
-            return
-        self.keep(self.content)
-        desk = self.app.client.get('Desk') or {}
-        mirrors = self.app.client.get('Mirror') or []
-        clear(self.mirrors)
-        for m in mirrors:
-            self.mirrors.append(two_lines(m['label'] or 'Tela inteira', ' · '.join(filter(None, [m['text'], m['hint']])),
-                                          button('Encerrar', lambda a=m['app']: self.app.client.call('StopMirror', '(s)', a),
-                                                 'danger', valign=Gtk.Align.CENTER)))
-        full = any(m['app'] in ('', '@here') for m in mirrors)
-        if not full:
-            self.mirrors.append(button('Espelhar a tela', lambda: self.app.mirror(), 'primary', icon='phone-symbolic'))
-        self.status.set_label('Espelhando numa janela' if mirrors else 'Parada')
-        with self.dnd.handler_block(self.dnd_handler):
-            self.dnd.set_active(bool(desk.get('dnd')))
-        self.fill_apps()
-
-    def fill_apps(self):
-        clear(self.grid)
-        desk = self.app.client.get('Desk') or {}
-        running = {m['app'] for m in self.app.client.get('Mirror') or []}
-        apps = [a for a in desk.get('apps', []) if model.matches(self.search.get_text(), a['label'], a['pkg'])]
-        apps.sort(key=lambda a: (a.get('system', False), a['label'].casefold()))
-        self.note.set_label('Lendo os apps do celular (até 15 s)…' if 'apps' in desk.get('busy', [])
-                            else f'{len(apps)} apps')
-        for a in apps[:90]:
-            mark = avatar(a['label'][:1].upper())
-            mark.set_halign(Gtk.Align.CENTER)
-            child = box(mark, label(a['label'], 'link-name', halign=Gtk.Align.CENTER),
-                        label('Aberto' if a['pkg'] in running else ' ', 'link-meta', halign=Gtk.Align.CENTER),
-                        spacing=4, css='link-app')
-            self.grid.append(clickable(child, lambda a=a: self.app.mirror(a['pkg'], a['label']), 'link-tile'))
 
 
 def background(work, done):
@@ -175,28 +82,174 @@ def tailscale_address():
     return out.stdout.split()[0] if out.returncode == 0 and out.stdout.split() else ''
 
 
-class ThisPc(Page):
-    """O que o celular pode fazer neste PC, e as sessões de terminal dos dois lados."""
+class Access(Page):
+    """Base das páginas do que o celular pode fazer neste PC: o interruptor e quem está usando."""
+    service = setting = title = idle = busy = ''
 
-    keys = ('State', 'Remote', 'Terminal', 'Gamepad')
+    def toggle(self, key, on, title):
+        return switch(on, title, lambda value: self.app.client.call('SetSetting', '(ss)', key, json.dumps(value)))
+
+    def access(self, title, idle, busy):
+        """Uma linha: o que faz, quem está usando ou o erro, e o interruptor."""
+        data = self.app.client.get(self.service) or {}
+        text = data.get('error') or (busy.format(data['client']) if data.get('client') else idle)
+        line = two_lines(title, text, self.toggle(self.setting, bool(data.get('on')), title))
+        line.set_tooltip_text(text)
+        return line
+
+    def on_badge(self):
+        on = (self.app.client.get(self.service) or {}).get('on')
+        return ('Ligado', 'ok') if on else ('Desligado', 'warn')
+
+
+class SecondScreen(Access):
+    keys = ('State', 'Remote')
+    service, setting = 'Remote', 'remote_access'
 
     def __init__(self, app):
         super().__init__(app)
-        self.sessions, self.address, self.failed = [], '', ''
-        self.viewing, self.pane = '', None          # sessão aberta dentro da janela
+        self.address = ''
 
     def heading(self):
-        subtitle = f'Terminal «{self.viewing}»' if self.viewing else 'O que o celular pode fazer aqui'
-        return 'Este PC', subtitle, model.BADGES.get(model.status(self.app.state))
+        return 'Tela e 2ª tela', 'O celular vê o PC, ou vira mais um monitor', self.on_badge()
 
     def opened(self):
-        self.load()
         background(tailscale_address, self.got_address)
 
     def got_address(self, address, _error):
         if address != self.address:
             self.address = address or ''
             self.update()
+
+    def choice(self, section, title, text, sign, where):
+        picture = row(Gtk.Image(icon_name='video-display-symbolic', pixel_size=40), label(sign, 'link-figure'),
+                      Gtk.Image(icon_name='phone-symbolic', pixel_size=40), spacing=16, halign=Gtk.Align.CENTER,
+                      valign=Gtk.Align.CENTER)
+        return card(section, label(title, 'link-title'), label(text, 'link-meta', wrap=True),
+                    box(grow(picture), css='link-screen'), label(where, 'link-hint', wrap=True))
+
+    def build(self):
+        away = card('Fora de casa', two_lines(
+            'Tailscale', f'{self.address} · adicione no app em «Adicionar pelo IP»',
+            button('Copiar', self.copy_address, valign=Gtk.Align.CENTER))) if self.address else None
+        how = card('Como funciona',
+                   two_lines('Posição do monitor', 'Muda em Configurações → Telas',
+                             button('Abrir', self.displays, valign=Gtk.Align.CENTER)),
+                   two_lines('Bloqueio', 'Com o PC bloqueado, o GNOME encerra a transmissão'))
+        self.body.set_vexpand(True)
+        for child in (
+                card('', self.access('Permitir tela e 2ª tela', 'Só o celular pareado. Ninguém conectado agora.',
+                                     '{} está vendo a tela')),
+                buttons(self.choice('Espelhar', 'Tela do PC', 'O celular mostra um monitor que você já tem, para ver e '
+                                    'controlar.', '=', 'No app: Início → «Tela do PC»'),
+                        self.choice('Estender', 'Segunda tela', 'O PC ganha um monitor novo, do formato do celular.',
+                                    '+', 'No app: Início → «Segunda tela»')),
+                away, grow(how)):
+            if child:
+                self.body.append(child)
+
+    def displays(self):
+        try:
+            Gio.Subprocess.new(['gnome-control-center', 'display'], Gio.SubprocessFlags.NONE)
+        except GLib.Error as error:
+            self.app.toast(error.message)
+
+    def copy_address(self):
+        self.app.get_clipboard().set(self.address)
+        self.app.toast('Endereço copiado')
+
+
+class GamepadPage(Access):
+    """À esquerda o acesso e o passo a passo; à direita os botões acendem conforme o celular aperta."""
+    keys = ('State', 'Gamepad', 'GamepadState')
+    service, setting = 'Gamepad', 'gamepad_access'
+
+    def __init__(self, app):
+        super().__init__(app)
+        self.marks, self.drawn_left = {}, None
+        self.left = box()
+
+        def mark(name, text, css='link-pad'):
+            out = Gtk.Label(label=text, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+            out.set_css_classes(css.split())
+            self.marks[name] = (out, css.split())
+            return out
+        shoulders = row(mark('lt', 'LT'), mark('lb', 'LB'), box(hexpand=True), mark('rb', 'RB'), mark('rt', 'RT'))
+        self.stick = Gtk.Fixed(width_request=88, height_request=88, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        self.stick.add_css_class('link-stick')
+        self.knob = box(css='link-knob')
+        self.knob.set_size_request(40, 40)
+        self.stick.put(self.knob, 24, 24)
+        face_buttons = Gtk.Grid(row_spacing=4, column_spacing=4, valign=Gtk.Align.CENTER)
+        for name, column, line in (('y', 1, 0), ('x', 0, 1), ('b', 2, 1), ('a', 1, 2)):
+            face_buttons.attach(mark(name, name.upper(), 'link-pad round'), column, line, 1, 1)
+        pad = row(self.stick, box(hexpand=True), face_buttons, css='link-padarea', valign=Gtk.Align.CENTER, vexpand=True)
+        test = fixed(card('Teste dos botões', shoulders, pad,
+                          label('Acende o que o celular apertar.', 'link-meta', wrap=True)), 340)
+        self.left.set_hexpand(True)
+        self.content = row(self.left, test, vexpand=True)
+        self.body.set_vexpand(True)
+
+    def heading(self):
+        return 'Controle de jogo', 'O celular vale como um controle de Xbox', self.on_badge()
+
+    def update(self):
+        self.keep(self.content)
+        self.light()
+        client = self.app.client
+        data = client.get('Gamepad') or {}
+        signature = client.raw('Gamepad'), model.device_name(self.app.state)
+        if signature == self.drawn_left:          # apertar um botão não redesenha o resto
+            return
+        self.drawn_left = signature
+        clear(self.left)
+        playing = data.get('client')
+        now = two_lines(playing, 'Controle 1 · Eltob Link Controle', badge('Jogando', 'ok'),
+                        Gtk.Image(icon_name='input-gaming-symbolic', pixel_size=22)) if playing else \
+            label('Nenhum celular jogando agora.', 'link-meta')
+        steps_card = card('No celular',
+                          two_lines('1. Toque em «Controle de jogo»', 'No Início do app'),
+                          two_lines('2. Deite o celular', 'Dois analógicos, direcional e botões'),
+                          two_lines('3. L3 e R3', 'Dois toques num analógico'))
+        for child in (card('', self.access('Permitir controle de jogo', 'Só o celular pareado.',
+                                           '{} é o controle agora')), card('Agora', now), grow(steps_card)):
+            self.left.append(child)
+
+    def light(self):
+        state = self.app.client.get('GamepadState') or {}
+        down = set(state.get('down') or [])
+        for name, (widget, css) in self.marks.items():
+            widget.set_css_classes([*css, 'on'] if name in down else css)
+        self.stick.move(self.knob, 24 + 24 * (state.get('x') or 0), 24 + 24 * (state.get('y') or 0))
+
+
+class TerminalPage(Access):
+    """As sessões à esquerda; a escolhida, dentro da janela, à direita."""
+    keys = ('State', 'Terminal')
+    service, setting = 'Terminal', 'terminal_access'
+
+    def __init__(self, app):
+        super().__init__(app)
+        self.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
+        self.sessions, self.failed = [], ''
+        self.viewing, self.pane = '', None          # sessão aberta dentro da janela
+        self.switches, self.list = box(spacing=4), box(spacing=4)
+        self.count = label('', 'link-meta')
+        sessions = card('', row(label('SESSÕES', 'link-section', hexpand=True), self.count),
+                        scrolled(self.list),
+                        buttons(button('Nova sessão', self.new, 'primary', icon='utilities-terminal-symbolic'),
+                                button('', self.load, icon='view-refresh-symbolic', tooltip_text='Atualizar')))
+        left = fixed(box(card('', self.switches), grow(sessions)), 280)
+        self.view_box = box(hexpand=True)
+        self.content = row(left, self.view_box, vexpand=True)
+        self.body.set_vexpand(True)
+        self.draw_view()
+
+    def heading(self):
+        return 'Terminal', 'Os terminais do PC, aqui e no celular', model.BADGES.get(model.status(self.app.state))
+
+    def opened(self):
+        self.load()
 
     def load(self):
         background(term.sessions, self.got_sessions)
@@ -205,95 +258,71 @@ class ThisPc(Page):
         self.sessions, self.failed = sessions or [], error or ''
         self.update()
 
-    def toggle(self, key, on, title):
-        out = Gtk.Switch(active=on, valign=Gtk.Align.CENTER, tooltip_text=title)
-        out.connect('notify::active', lambda w, _p: self.app.client.call(
-            'SetSetting', '(ss)', key, json.dumps(w.get_active())))
-        return out
-
     def update(self):
+        self.keep(self.content)
+        clear(self.switches)
+        every = switch(term.hooked(), 'Todos os terminais', self.switch_all)
+        self.switches.append(self.access('Permitir no celular', 'Mesmo com o PC bloqueado', '{} está num terminal'))
+        self.switches.append(two_lines('Todos os terminais', 'Os novos já abrem no tmux', every))
+        clear(self.list)
+        for s in self.sessions:
+            detail = f"{s['command']} · {s['path']}" + (' · rodando' if s['running'] else '')
+            choose = clickable(two_lines(s['name'], detail), lambda n=s['name']: self.choose(n))
+            choose.set_css_classes(['link-item', 'on'] if s['name'] == self.viewing else ['link-item'])
+            choose.set_hexpand(True)
+            choose.set_tooltip_text(detail)
+            self.list.append(row(choose, button('', lambda n=s['name']: self.kill(n), 'danger',
+                                                icon='window-close-symbolic', valign=Gtk.Align.CENTER,
+                                                tooltip_text='Encerrar'), spacing=4))
+        if not self.sessions:
+            self.list.append(label(self.failed or 'Nenhuma sessão do tmux aberta.', 'link-meta', wrap=True))
+        self.count.set_label(f'{len(self.sessions)} abertas' if len(self.sessions) != 1 else '1 aberta')
+
+    def draw_view(self):
+        clear(self.view_box)
         if not self.viewing:
-            super().update()
-        elif self.pane.get_parent() is not self.body:       # redesenhar tiraria o foco do terminal
-            clear(self.body)
-            name = self.viewing
-            self.body.set_vexpand(True)
-            self.body.append(row(button('Voltar', self.leave, icon='go-previous-symbolic'), box(hexpand=True),
-                                 button('Abrir separado', lambda: self.open_outside(name),
-                                        icon='window-new-symbolic')))
-            self.body.append(self.pane)
+            empty = label('Escolha uma sessão ao lado, ou abra uma nova.', 'link-meta', halign=Gtk.Align.CENTER,
+                          valign=Gtk.Align.CENTER, vexpand=True)
+            self.view_box.append(grow(card('Terminal', empty)))
+            return
+        name = self.viewing
+        foot = row(label('Ctrl+Shift+C copia · Ctrl+Shift+V cola', 'link-meta', hexpand=True),
+                   button('Abrir separado', lambda: self.open_outside(name), icon='window-new-symbolic'))
+        self.view_box.append(grow(card(name, self.pane, foot)))
+
+    def choose(self, name):
+        if not terminal.Vte:                      # sem o VTE só dá para abrir fora
+            self.open(name)
+        elif name != self.viewing:
+            self.view(name)
 
     def view(self, name):
+        if self.pane:
+            self.pane.close()
         self.viewing = name
         self.pane = terminal.Terminal(term.tmux('attach-session', '-t', f'={name}'), self.leave)
+        self.draw_view()
         self.update()
-        self.app.refresh()
 
     def open_outside(self, name):
-        if self.viewing:
-            self.leave()
+        self.leave()
         self.open(name)
 
     def leave(self):
-        self.pane.close()
+        if self.pane:
+            self.pane.close()
         self.viewing, self.pane = '', None
-        self.update()
+        self.draw_view()
         self.load()
-        self.app.refresh()
 
-    def switch_all(self, widget, _param):
+    def switch_all(self, on):
         try:
-            term.hook(widget.get_active())
+            term.hook(on)
         except OSError as error:
             self.app.toast(f'Não consegui mudar o arquivo do shell: {error.strerror}')
             return
-        self.app.toast('Vale para os terminais abertos a partir de agora' if widget.get_active() else
+        self.app.toast('Vale para os terminais abertos a partir de agora' if on else
                        'Os próximos terminais abrem sem o tmux')
-
-    def access(self, prop, key, title, idle, busy):
-        """Uma linha por recurso: o que faz, quem está usando ou o erro, e o interruptor."""
-        data = self.app.client.get(prop) or {}
-        text = data.get('error') or (busy.format(data['client']) if data.get('client') else idle)
-        line = two_lines(title, text, self.toggle(key, bool(data.get('on')), title))
-        line.set_tooltip_text(text)
-        return line
-
-    def build(self):
-        every = Gtk.Switch(active=term.hooked(), valign=Gtk.Align.CENTER, tooltip_text='Todos os terminais')
-        every.connect('notify::active', self.switch_all)
-        rows = [self.access(*entry) for entry in (
-            ('Remote', 'remote_access', 'Tela e 2ª tela', 'Ver, controlar e estender', '{} está vendo a tela'),
-            ('Gamepad', 'gamepad_access', 'Controle de jogo', 'Vale como um controle de Xbox', '{} é o controle agora'),
-            ('Terminal', 'terminal_access', 'Terminal', 'Comandos, mesmo com o PC bloqueado', '{} está num terminal'))]
-        screen = card('O celular neste PC', *rows,
-                      two_lines('Todos os terminais', 'Os novos já abrem no tmux', every),
-                      label('Só o celular pareado entra. No app, tudo está no Início.', 'link-meta', wrap=True))
-        away = card('Fora de casa', two_lines('Tailscale', self.address,
-                                              button('Copiar', self.copy_address, valign=Gtk.Align.CENTER)),
-                    label('No app do celular, adicione este endereço em «Adicionar pelo IP».', 'link-meta', wrap=True)
-                    ) if self.address else None
-        rows = []
-        for s in self.sessions:
-            detail = f"{s['command']} · {s['path']}" + (' · rodando' if s['running'] else '')
-            rows.append(two_lines(s['name'], detail, row(
-                button('Ver aqui', lambda n=s['name']: self.view(n), valign=Gtk.Align.CENTER) if terminal.Vte else None,
-                button('', lambda n=s['name']: self.open(n), icon='window-new-symbolic', valign=Gtk.Align.CENTER,
-                       tooltip_text='Abrir em terminal separado'),
-                button('', lambda n=s['name']: self.kill(n), 'danger', icon='window-close-symbolic',
-                       valign=Gtk.Align.CENTER, tooltip_text='Encerrar'), spacing=4)))
-        empty = self.failed or 'Nenhuma sessão do tmux aberta.'
-        listed = box(*(rows or [label(empty, 'link-meta', wrap=True)]), spacing=4)
-        sessions = card('Sessões de terminal',
-                        grow(Gtk.ScrolledWindow(child=listed, hscrollbar_policy=Gtk.PolicyType.NEVER)),
-                        buttons(button('Nova sessão', self.new, 'primary', icon='utilities-terminal-symbolic'),
-                                button('Atualizar', self.load, icon='view-refresh-symbolic')),
-                        meta=f'{len(self.sessions)} abertas' if len(self.sessions) != 1 else '1 aberta')
-        self.body.set_vexpand(True)
-        self.body.append(columns(box(screen, away), box(grow(sessions))))
-
-    def copy_address(self):
-        self.app.get_clipboard().set(self.address)
-        self.app.toast('Endereço copiado')
 
     def open(self, name):
         command = model.terminal_command(term.tmux('attach-session', '-t', f'={name}'), shutil.which)

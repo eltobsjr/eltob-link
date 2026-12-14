@@ -4,7 +4,7 @@ Abrir os terminais do PC pelo app do Eltob Link. As sessões são do `tmux`.
 
 ## Como usar
 
-1. **No PC:** janela → Este PC → «Terminal», no cartão «O celular neste PC» (ou o mesmo cartão no pop-up). Vem desligado e fica como você deixar.
+1. **No PC:** janela → Terminal → «Permitir no celular» (ou o cartão «O celular neste PC» no pop-up). Vem desligado e fica como você deixar.
 2. **No celular:** botão «Terminal» no Início. Pede a digital ou o PIN, e de novo depois de um minuto fora do app.
 3. Escolha uma sessão ou toque em «Nova sessão».
 
@@ -16,7 +16,7 @@ A sessão acaba com `exit`, com «Encerrar», ao reiniciar o PC ou ao sair da se
 
 ## Todos os terminais
 
-Janela → Este PC → «Todos os terminais». Com ele ligado, cada terminal **novo** do PC (Ptyxis, VS Code e outros que usem zsh ou bash) já abre dentro do `tmux`, como `pc-1`, `pc-2`, e aparece no celular.
+Janela → Terminal → «Todos os terminais». Com ele ligado, cada terminal **novo** do PC (Ptyxis, VS Code e outros que usem zsh ou bash) já abre dentro do `tmux`, como `pc-1`, `pc-2`, e aparece no celular.
 
 - **Os que já estavam abertos não entram:** o Linux não deixa compartilhar a tela deles. Feche e abra de novo.
 - **Fechar a janela encerra a sessão**, como antes. Com o celular dentro dela, só quando ele sair.
@@ -25,7 +25,7 @@ Janela → Este PC → «Todos os terminais». Com ele ligado, cada terminal **n
 
 ## Ver no PC
 
-- **Dentro da janela:** Este PC → «Sessões de terminal» → «Ver aqui» («Nova sessão» também abre ali). Copiar e colar: Ctrl+Shift+C e Ctrl+Shift+V. Precisa do `vte291-gtk4`.
+- **Dentro da janela:** Terminal → clique na sessão («Nova sessão» também abre ali; «Abrir separado» leva para fora). Copiar e colar: Ctrl+Shift+C e Ctrl+Shift+V. Precisa do `vte291-gtk4`.
 - **Separado:** o botão ao lado, ou «Abrir separado» na vista embutida. Abre no terminal do sistema.
 - **Pelo terminal:** `tmux attach -t celular-1`.
 

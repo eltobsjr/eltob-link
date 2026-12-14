@@ -3,7 +3,7 @@ from gi.repository import Gio, GLib, Gtk
 
 from . import model
 from .pages import Page
-from .widgets import box, button, buttons, card, clear, clickable, face, label, row, two_lines
+from .widgets import box, button, buttons, card, clear, clickable, face, fixed, grow, label, row, scrolled, two_lines
 
 
 def entry(placeholder, activate=None, **props):
@@ -21,13 +21,24 @@ class Notices(Page):
         super().__init__(app)
         self.drafts = {}          # resposta digitada sobrevive à chegada de outra notificação
         self.typing = None
+        self.by_app = False
+        self.tools = row(spacing=4, css='link-seg', valign=Gtk.Align.CENTER)
+        everything = Gtk.ToggleButton(label='Todas', active=True)
+        grouped = Gtk.ToggleButton(label='Por app', group=everything)
+        grouped.connect('toggled', lambda w: self.group(w.get_active()))
+        self.tools.append(everything)
+        self.tools.append(grouped)
+
+    def group(self, on):
+        self.by_app = on
+        self.update()
 
     def signature(self):
         # bateria e sinal mudam o tempo todo e não podem redesenhar os campos
         return model.status(self.app.state), self.app.client.raw('Notifications')
 
     def heading(self):
-        return 'Avisos', 'Notificações do celular', model.BADGES.get(model.status(self.app.state))
+        return 'Notificações', 'Do celular, com responder e dispensar', model.BADGES.get(model.status(self.app.state))
 
     def build(self):
         if not self.need_phone():
@@ -35,33 +46,47 @@ class Notices(Page):
         items = self.app.client.get('Notifications') or []
         if not items:
             self.body.append(card('Tudo em dia', label('Nenhuma notificação no celular.', 'link-meta')))
-        # várias notificações lado a lado em vez de uma fita larga e baixa
-        wide = [box(), box()] if len(items) > 1 else [box()]
-        for index, n in enumerate(items):
-            def reply(field, nid=n['id']):
-                if field.get_text().strip():
-                    self.app.client.call('Reply', '(ss)', nid, field.get_text(),
-                                         done=lambda: self.app.toast('Resposta enviada'))
-                    self.drafts.pop(nid, None)
-                    field.set_text('')
-            answer = None
-            if n['reply']:
-                field = entry('Responder…', text=self.drafts.get(n['id'], ''))
-                def typed(f, nid=n['id']):
-                    self.drafts[nid] = f.get_text()
-                    self.typing = nid
-                field.connect('changed', typed)
-                if self.typing == n['id'] and field.get_text():
-                    GLib.idle_add(lambda f=field: f.grab_focus_without_selecting() and f.set_position(-1) and False)
-                field.connect('activate', reply)
-                answer = row(field, button('Enviar', lambda f=field, r=reply: r(f), 'primary'))
-            dismiss = button('', lambda nid=n['id']: self.app.client.call('Dismiss', '(s)', nid),
-                             'icon', icon='window-close-symbolic', valign=Gtk.Align.START) if n['dismissable'] else None
-            head = two_lines(n['title'] or n['app'], f"{n['app']} · {model.when(n['at'])}".rstrip(' ·'),
-                             dismiss, face(n['app'], n['icon']))
-            wide[index % len(wide)].append(card('', head, label(n['text'], 'link-text', wrap=True), answer))
-        if items:
-            self.body.append(row(*wide, homogeneous=True))
+            return
+        if self.by_app:
+            for app in dict.fromkeys(n['app'] for n in items):
+                self.body.append(label(app.upper(), 'link-section'))
+                for n in (n for n in items if n['app'] == app):
+                    self.body.append(self.notice(n))
+        else:
+            for n in items:
+                self.body.append(self.notice(n))
+        dismissable = [n['id'] for n in items if n['dismissable']]
+        if dismissable:
+            self.body.append(row(button('Dispensar todas', lambda: self.dismiss_all(dismissable), 'danger')))
+
+    def dismiss_all(self, ids):
+        for nid in ids:
+            self.app.client.call('Dismiss', '(s)', nid)
+
+    def notice(self, n):
+        def reply(field, nid=n['id']):
+            if field.get_text().strip():
+                self.app.client.call('Reply', '(ss)', nid, field.get_text(),
+                                     done=lambda: self.app.toast('Resposta enviada'))
+                self.drafts.pop(nid, None)
+                field.set_text('')
+        answer = None
+        if n['reply']:
+            field = entry('Responder…', text=self.drafts.get(n['id'], ''))
+
+            def typed(f, nid=n['id']):
+                self.drafts[nid] = f.get_text()
+                self.typing = nid
+            field.connect('changed', typed)
+            if self.typing == n['id'] and field.get_text():
+                GLib.idle_add(lambda f=field: f.grab_focus_without_selecting() and f.set_position(-1) and False)
+            field.connect('activate', reply)
+            answer = row(field, button('Responder', lambda f=field, r=reply: r(f), 'primary'))
+        dismiss = button('Dispensar', lambda nid=n['id']: self.app.client.call('Dismiss', '(s)', nid),
+                         valign=Gtk.Align.CENTER) if n['dismissable'] else None
+        head = two_lines(n['title'] or n['app'], ' · '.join(filter(None, [n['app'], model.when(n['at'])])),
+                         dismiss, face(n['app'], n['icon']))
+        return card('', head, label(n['text'], 'link-text', wrap=True), answer)
 
 
 class Messages(Page):
@@ -71,16 +96,14 @@ class Messages(Page):
         super().__init__(app)
         self.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
         self.thread = None
-        self.show_all = False
         self.files = []
         self.search = entry('Procurar ou digitar um número', self.start_new)
         self.search.connect('changed', lambda *_: self.fill_list())
         self.list = box(spacing=4)
-        left = card('', self.search, Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
-        left.set_size_request(270, -1)
+        left = fixed(box(self.search, grow(card('', scrolled(self.list))), button('Nova mensagem', self.fresh, 'primary')), 300)
         self.head = label('Escolha uma conversa', 'link-name')
         self.bubbles = box(spacing=4)
-        self.scroll = Gtk.ScrolledWindow(child=self.bubbles, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.scroll = scrolled(self.bubbles)
         self.field = entry('Escreva a mensagem', self.send)
         self.clip = button('', self.attach, 'icon', icon='mail-attachment-symbolic')
         composer = row(self.clip, self.field, button('Enviar', self.send, 'primary'))
@@ -95,12 +118,13 @@ class Messages(Page):
 
     def opened(self):
         self.app.client.call('LoadConversations')
-        if self.show_all and model.adb_ready(self.app.state):
-            self.app.client.call('Action', '(sas)', 'calllog', [])
 
-    def signature(self):
-        keys = self.keys + (('Notifications', 'Desk') if self.show_all else ())
-        return tuple(self.app.client.raw(k) for k in keys)
+    def fresh(self):
+        self.thread, self.number = None, None
+        self.head.set_label('Digite o número ou o nome ao lado')
+        self.search.set_text('')
+        self.search.grab_focus()
+        self.fill_thread()
 
     def update(self):
         self.resume()
@@ -120,9 +144,6 @@ class Messages(Page):
     def fill_list(self):
         clear(self.list)
         query = self.search.get_text()
-        if self.show_all:
-            self.fill_all(query)
-            return
         items = [c for c in self.app.client.get('Conversations') or []
                  if model.matches(query, c['name'], c['number'], c['last'])]
         for c in items:
@@ -139,27 +160,6 @@ class Messages(Page):
         if not self.list.get_first_child():
             self.list.append(label('Nenhuma conversa ainda. No app do celular, permita o acesso a SMS.'
                                    if not query else 'Aperte Enter para escrever a este número.', 'link-meta', wrap=True))
-
-    def fill_all(self, query):
-        client = self.app.client
-        for at, kind, item in model.recent(client.get('Conversations') or [], client.get('Notifications') or [],
-                                           (client.get('Desk') or {}).get('calls', [])):
-            if kind == 'sms':
-                name, detail, photo = item['name'], f"SMS · {item['last']}", item['photo']
-                action, marked = (lambda c=item: self.open(c['thread'], c['name'])), item['thread'] == self.thread
-            elif kind == 'aviso':
-                name, photo, marked = item['title'] or item['app'], item['icon'], False
-                detail = f"Aviso · {item['text']}"
-                action = lambda: self.app.show_page('avisos')
-            else:
-                name, photo, marked = item['name'] or item['number'] or 'Sem número', '', False
-                detail = f'Ligação · {model.call_text(item)}'
-                action = lambda c=item: self.app.dial(c['number'])
-            if model.matches(query, name, detail):
-                child = two_lines(name, detail, label(model.when(at), 'link-meta'), face(name, photo))
-                self.list.append(clickable(child, action, 'link-item on' if marked else 'link-item'))
-        if not self.list.get_first_child():
-            self.list.append(label('Nada por aqui.', 'link-meta'))
 
     def open(self, thread, name):
         self.thread, self.number = thread, None
@@ -247,35 +247,37 @@ class Calls(Page):
     def __init__(self, app):
         super().__init__(app)
         self.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
-        self.number = entry('Número ou nome', self.call)
-        self.number.connect('changed', lambda *_: self.fill())
-        pad = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True)
+        self.number = entry('Número', self.call)
+        pad = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True, row_homogeneous=True, vexpand=True)
         for i, key in enumerate('123456789*0#'):
             pad.attach(button(key, lambda k=key: self.press(k), 'key'), i % 3, i // 3, 1, 1)
-        left = card('Discar', self.number, pad,
-                    buttons(button('Ligar', self.call, 'primary', icon='call-start-symbolic'),
-                            button('', lambda: self.number.set_text(self.number.get_text()[:-1]),
-                                   icon='edit-clear-symbolic')),
-                    buttons(button('Atender', lambda: self.action('answer'), icon='call-start-symbolic'),
-                            button('Desligar', lambda: self.action('hangup'), 'danger', icon='call-stop-symbolic')),
-                    label('A conversa continua no celular.', 'link-meta', wrap=True))
-        left.set_size_request(270, -1)
-        self.title = label('HISTÓRICO', 'link-section')
-        self.list = box(spacing=4)
-        self.title.set_hexpand(True)
-        right = card('', row(self.title, button('', lambda: self.action('calllog'), 'icon', icon='view-refresh-symbolic')),
-                     Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
-        right.set_hexpand(True)
+        erase = button('', lambda: self.number.set_text(self.number.get_text()[:-1]), icon='edit-clear-symbolic',
+                       tooltip_text='Apagar')
+        left = fixed(card('Teclado', row(self.number, erase), pad,
+                          buttons(button('Ligar', self.call, 'primary', icon='call-start-symbolic'),
+                                  button('Atender', lambda: self.action('answer')),
+                                  button('Desligar', lambda: self.action('hangup'), 'danger')),
+                          label('A conversa continua no celular.', 'link-meta', wrap=True)), 320)
+        self.history = box(spacing=4)
+        history = card('', row(label('HISTÓRICO', 'link-section', hexpand=True),
+                               button('', lambda: self.action('calllog'), 'icon', icon='view-refresh-symbolic',
+                                      tooltip_text='Atualizar')), scrolled(self.history))
+        self.search = entry('Procurar contato')
+        self.search.connect('changed', lambda *_: self.fill_contacts())
+        self.people = box(spacing=4)
+        contacts = card('Contatos', self.search, scrolled(self.people))
+        right = box(grow(history), grow(contacts), hexpand=True)
         self.content = row(left, right, vexpand=True)
         self.body.set_vexpand(True)
 
     def heading(self):
-        return 'Ligar', 'Pela Depuração por Wi-Fi', model.BADGES.get(model.status(self.app.state))
+        return 'Chamadas', 'Ligar e ver o histórico', model.BADGES.get(model.status(self.app.state))
 
     def action(self, name, *args):
         self.app.client.call('Action', '(sas)', name, list(args))
 
     def opened(self):
+        self.app.client.call('LoadContacts')
         if model.adb_ready(self.app.state):
             self.action('calllog')
 
@@ -293,25 +295,29 @@ class Calls(Page):
         if model.adb_ready(self.app.state):
             self.keep(self.content)
             self.fill()
+            self.fill_contacts()
         else:
             clear(self.body)
             self.need_adb()
 
     def fill(self):
-        clear(self.list)
-        query = self.number.get_text()
-        people = [p for p in self.app.client.get('Contacts') or []
-                  if query.strip() and p['numbers'] and model.matches(query, p['name'], *p['numbers'])][:8]
-        self.title.set_label('CONTATOS' if people else 'HISTÓRICO')
-        for p in people:
-            child = two_lines(p['name'], p['numbers'][0], None, face(p['name'], p['photo']))
-            self.list.append(clickable(child, lambda p=p: self.number.set_text(p['numbers'][0])))
-        if people:
-            return
+        clear(self.history)
         desk = self.app.client.get('Desk') or {}
         for c in desk.get('calls', []):
             child = two_lines(c['name'] or c['number'] or 'Sem número', model.call_text(c),
                               label(model.when(c['date']), 'link-meta'), face(c['name'] or '#', ''))
-            self.list.append(clickable(child, lambda c=c: self.number.set_text(c['number'])))
+            self.history.append(clickable(child, lambda c=c: self.number.set_text(c['number'])))
         if not desk.get('calls'):
-            self.list.append(label('Carregando…' if 'calllog' in desk.get('busy', []) else 'Sem ligações para mostrar.', 'link-meta'))
+            self.history.append(label('Carregando…' if 'calllog' in desk.get('busy', []) else 'Sem ligações para mostrar.',
+                                      'link-meta'))
+
+    def fill_contacts(self):
+        clear(self.people)
+        query = self.search.get_text()
+        found = [p for p in self.app.client.get('Contacts') or []
+                 if p['numbers'] and model.matches(query, p['name'], *p['numbers'])][:30]
+        for p in found:
+            call = button('Ligar', lambda n=p['numbers'][0]: self.action('call', n), valign=Gtk.Align.CENTER)
+            self.people.append(two_lines(p['name'], p['numbers'][0], call, face(p['name'], p['photo'])))
+        if not found:
+            self.people.append(label('Nenhum contato.', 'link-meta'))

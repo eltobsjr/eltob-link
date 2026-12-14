@@ -148,6 +148,23 @@ def steps(*texts):
     return out
 
 
+def switch(active, title, on_change):
+    out = Gtk.Switch(active=bool(active), valign=Gtk.Align.CENTER, tooltip_text=title)
+    out.connect('notify::active', lambda w, _p: on_change(w.get_active()))
+    return out
+
+
+def scrolled(child, **props):
+    return Gtk.ScrolledWindow(child=child, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER, **props)
+
+
+def fixed(widget, width):
+    """Coluna de largura fixa (não estica com o conteúdo)."""
+    widget.set_size_request(width, -1)
+    widget.set_hexpand(False)
+    return widget
+
+
 def clear(container):
     while child := container.get_first_child():
         container.remove(child)

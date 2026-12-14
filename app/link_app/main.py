@@ -7,7 +7,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import model, pages, pages_hub, pages_media, pages_phone  # noqa: E402
+from . import model, pages, pages_desk, pages_hub, pages_media, pages_phone  # noqa: E402
 from .client import Client  # noqa: E402
 from .widgets import badge, box, button, buttons, card, clear, label, row, two_lines  # noqa: E402
 
@@ -25,15 +25,20 @@ class Window(Adw.ApplicationWindow):
         self.tabs, self.counts = {}, {}
         self.phone = box()
         self.phone_drawn = None
-        nav = box(spacing=4)
-        for name, text, icon in model.NAV:
+        nav = box(spacing=1, css='link-nav')
+
+        def item(name, text, icon):
             count = label('', 'link-count', valign=Gtk.Align.CENTER, visible=False)
             tab = Gtk.ToggleButton(child=row(Gtk.Image.new_from_icon_name(icon), label(text, hexpand=True), count))
             tab.connect('clicked', lambda _b, n=name: self.show_page(n))
-            if name == 'ajustes':
-                nav.append(box(vexpand=True))
             nav.append(tab)
             self.tabs[name], self.counts[name] = tab, count
+        for group, entries in model.NAV:
+            nav.append(label(group.upper(), 'link-group'))
+            for entry in entries:
+                item(*entry)
+        nav.append(box(vexpand=True))
+        item('ajustes', 'Ajustes', 'emblem-system-symbolic')
         nav.set_vexpand(True)
         side = box(self.phone, nav, css='link-side', hexpand=False)     # sem isto ela estica conforme a página
         side.set_size_request(232, -1)
@@ -49,19 +54,18 @@ class Window(Adw.ApplicationWindow):
         self.stack = Gtk.Stack(vexpand=True, hexpand=True, vhomogeneous=False, hhomogeneous=False)
         self.messages = pages_phone.Messages(self)
         self.calls = pages_phone.Calls(self)
-        conversations = pages_hub.Group(self, 'Conversas', [
-            ('tudo', 'Tudo', self.messages, 'Mensagens, avisos e ligações em um lugar'),
-            ('sms', 'SMS', self.messages, 'SMS do celular'),
-            ('avisos', 'Avisos', pages_phone.Notices(self), 'Notificações do celular'),
-            ('ligacoes', 'Ligações', self.calls, 'Pela Depuração por Wi-Fi')],
-            on_part=lambda part: setattr(self.messages, 'show_all', part == 'tudo'))
-        files = pages_hub.Group(self, 'Arquivos e fotos', [
-            ('arquivos', 'Arquivos', pages_media.Files(self), 'Entre o PC e o celular'),
-            ('fotos', 'Fotos', pages_media.Photos(self), 'As mais recentes do celular')])
-        self.pages = {'inicio': pages.Home(self), 'conversas': conversations, 'arquivos': files,
-                      'celular': pages_hub.Phone(self), 'pc': pages_hub.ThisPc(self),
-                      'ajustes': pages.Settings(self), 'pareamento': pages.Pairing(self)}
-        conversations.name, files.name = 'conversas', 'arquivos'
+        settings = pages_hub.Group(self, 'Ajustes', [
+            ('conexao', 'Conexão', pages.Connection(self), 'Conexão com o celular'),
+            ('sincronizacao', 'Sincronização', pages.Sync(self), 'O que anda junto entre os dois'),
+            ('espelhamento', 'Espelhamento', pages.Mirroring(self), 'Como a tela do celular aparece no PC'),
+            ('protecoes', 'Proteções', pages.Protections(self), 'Para o espelhamento não travar o PC')])
+        settings.name = 'ajustes'
+        self.pages = {
+            'inicio': pages.Home(self), 'mensagens': self.messages, 'avisos': pages_phone.Notices(self),
+            'chamadas': self.calls, 'fotos': pages_media.Photos(self), 'arquivos': pages_media.Files(self),
+            'apps': pages_desk.Apps(self), 'tela': pages_desk.PhoneScreen(self), 'controles': pages_desk.Controls(self),
+            'segunda': pages_hub.SecondScreen(self), 'jogo': pages_hub.GamepadPage(self),
+            'terminal': pages_hub.TerminalPage(self), 'ajustes': settings, 'pareamento': pages.Pairing(self)}
         self.drawn = {}           # página -> dados com que foi desenhada
         self.asked = None         # página para a qual os dados já foram pedidos
         self.result_seq = None
@@ -120,8 +124,9 @@ class Window(Adw.ApplicationWindow):
         """O celular, sempre à vista, e os números do menu."""
         state = self.state
         client = self.client
-        used = sum(bool((client.get(k) or {}).get('client')) for k in ('Remote', 'Terminal', 'Gamepad'))
-        for name, value in (('conversas', (state or {}).get('notification_count', 0)), ('pc', used)):
+        used = [(name, int(bool((client.get(key) or {}).get('client'))))
+                for name, key in (('segunda', 'Remote'), ('jogo', 'Gamepad'), ('terminal', 'Terminal'))]
+        for name, value in (('avisos', (state or {}).get('notification_count', 0)), *used):
             self.counts[name].set_label(str(value))
             self.counts[name].set_visible(bool(value))
         kind = model.status(state)
@@ -132,14 +137,15 @@ class Window(Adw.ApplicationWindow):
         self.phone_drawn = signature
         clear(self.phone)
         online = kind in ('connected', 'no_adb')
-        head = two_lines(model.device_name(state), model.subtitle(state),
-                         lead=Gtk.Image(icon_name='phone-symbolic', pixel_size=22))
+        battery = None
+        if online and dev.get('battery') is not None:
+            battery = label(f"{dev['battery']}%", 'link-battery', valign=Gtk.Align.CENTER)
+            signal, extra = model.signal(state)
+            battery.set_tooltip_text(f'Sinal {signal} {extra}'.strip())
+        head = two_lines(model.device_name(state), model.subtitle(state), battery,
+                         lead=Gtk.Image(icon_name='phone-symbolic', pixel_size=20))
         parts = [head]
         if online:
-            signal, extra = model.signal(state)
-            battery = dev.get('battery')
-            parts.append(row(badge('—' if battery is None else f'{battery}%', 'ok'),
-                             badge(' · '.join(filter(None, [f'{signal} {extra}'.strip()])), ''), spacing=4))
             parts.append(buttons(button('Enviar', self.pick_files, icon='document-send-symbolic'),
                                  button('Tocar', lambda: client.call('Ring'), icon='preferences-system-notifications-symbolic')))
         elif kind == 'no_device':
@@ -149,11 +155,11 @@ class Window(Adw.ApplicationWindow):
         self.phone.append(card('', *parts))
 
     def open_thread(self, thread, name):
-        self.show_page('conversas', 'sms')
+        self.show_page('mensagens')
         self.messages.open(thread, name)
 
     def dial(self, number):
-        self.show_page('conversas', 'ligacoes')
+        self.show_page('chamadas')
         self.calls.number.set_text(number)
 
     def show_result(self):
@@ -167,7 +173,8 @@ class Window(Adw.ApplicationWindow):
 
     def mirror(self, app='', name=''):
         self.client.call('Mirror', '(ss)', app, name)
-        self.show_page('celular')
+        if not app:                       # um app abre a própria janela; a página de apps continua ali
+            self.show_page('tela')
 
     def send_files(self, paths):
         if paths:

@@ -141,7 +141,7 @@ export default class Harness extends Extension {
         await window('ajustes', 'janela-diagnostico');
         svc('CancelPair', new GLib.Variant('(s)', ['abc']));
         set('isPaired', 'b', true);
-        for (const page of ['inicio', 'conversas', 'avisos', 'mensagens', 'ligar', 'fotos', 'arquivos', 'celular', 'pc', 'ajustes']) {
+        for (const page of ['inicio', 'mensagens', 'avisos', 'chamadas', 'fotos', 'arquivos', 'apps', 'tela', 'controles', 'segunda', 'jogo', 'terminal', 'ajustes']) {
             if (page === 'mensagens') {
                 // a janela fechada e reaberta volta à conversa aberta no serviço
                 svc('LoadConversations');

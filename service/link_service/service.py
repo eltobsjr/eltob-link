@@ -23,7 +23,7 @@ PROPERTIES = {'State': None, 'Pairing': None, 'Diagnosis': None, 'Notifications'
               'Files': {'received': [], 'photos': {'loading': False, 'items': [], 'error': ''}},
               'Desk': {}, 'Settings': {}, 'Remote': {'on': False, 'client': '', 'error': ''},
               'Terminal': {'on': False, 'client': '', 'error': ''},
-              'Gamepad': {'on': False, 'client': '', 'error': ''}}
+              'Gamepad': {'on': False, 'client': '', 'error': ''}, 'GamepadState': {}}
 # métodos novos: nome -> assinatura dos argumentos
 METHODS = {'Dismiss': 's', 'Reply': 'ss', 'LoadConversations': '', 'OpenConversation': 's',
            'SendMessage': 'ssas', 'NewMessage': 'ss', 'OpenAttachment': 'ss', 'LoadContacts': '',

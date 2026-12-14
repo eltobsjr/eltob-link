@@ -62,6 +62,11 @@ class Remote:
                 self._set(client=str(message.get('name', '')))
             elif event == 'gone':
                 self._set(client='')
+                if self.name == 'Gamepad':
+                    self.publish('GamepadState', {})
+            elif event == 'pad':
+                # à parte de «Gamepad»: muda várias vezes por segundo e só a janela olha
+                self.publish(self.name + 'State', {k: message.get(k) for k in ('down', 'x', 'y')})
             elif event == 'error':
                 self._set(error=str(message.get('text', '')))
             self._read(source, proc)

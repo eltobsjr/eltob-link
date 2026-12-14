@@ -20,14 +20,14 @@ class ModelTest(unittest.TestCase):
         self.assertFalse(model.adb_ready({'adb': 'never'}))
 
     def test_sections_old_names_and_recent_list(self):
-        self.assertEqual(model.route('ligar'), ('conversas', 'ligacoes'))
-        self.assertEqual(model.route('pc'), ('pc', ''))
-        self.assertEqual(model.route('arquivos'), ('arquivos', 'arquivos'))
+        self.assertEqual(model.route('ligar'), ('chamadas', ''))
+        self.assertEqual(model.route('pc'), ('segunda', ''))
+        pages = [key for _group, entries in model.NAV for key, _label, _icon in entries]
+        for old in ('inicio', 'avisos', 'mensagens', 'ligar', 'fotos', 'arquivos', 'apps', 'tela', 'conversas', 'celular', 'pc'):
+            self.assertIn(model.route(old)[0], pages, old)
         self.assertEqual(model.terminal_command(['tmux'], lambda p: p == 'kgx'), ['kgx', '--', 'tmux'])
         self.assertIsNone(model.terminal_command(['tmux'], lambda _p: None))
         self.assertEqual([model.greeting(h) for h in (6, 13, 22, 2)], ['Bom dia', 'Boa tarde', 'Boa noite', 'Boa noite'])
-        out = model.recent([{'at': 5}], [{'at': 9}], [{'date': 7}, {'date': None}])
-        self.assertEqual([(at, kind) for at, kind, _ in out], [(9, 'aviso'), (7, 'ligacao'), (5, 'sms'), (0, 'ligacao')])
 
     def test_without_service_or_phone(self):
         self.assertEqual(model.status(None), 'unknown')

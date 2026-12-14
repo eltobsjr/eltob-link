@@ -10,6 +10,7 @@ import os
 import socket
 import sys
 import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -59,9 +60,22 @@ def device():
     return Log(path) if path else Uinput()
 
 
+class Preview:
+    """Conta à janela o que está apertado, sem inundar: botão na hora, analógico 10 vezes por segundo."""
+
+    def __init__(self):
+        self.sent, self.at = pad.summary(pad.neutral()), 0.0
+
+    def show(self, state):
+        new, now = pad.summary(state), time.monotonic()
+        if new != self.sent and (new['down'] != self.sent['down'] or now - self.at > 0.1):
+            self.sent, self.at = new, now
+            emit('pad', **new)
+
+
 def play(sock, output):
     """Aplica os estados que chegam; ao sair, solta tudo (botão preso é pior que botão solto)."""
-    reader, held = lib.Reader(4096), pad.neutral()
+    reader, held, preview = lib.Reader(4096), pad.neutral(), Preview()
     sock.settimeout(4)      # o app repete o estado a cada segundo: silêncio é queda
     try:
         while True:
@@ -78,6 +92,7 @@ def play(sock, output):
                 else:
                     sock.sendall(lib.pack(pad.HELLO, b'{}'))     # parado: confirma que o PC está aqui
                 held = new
+                preview.show(held)          # a repetição de cada segundo leva a posição final
     finally:
         events = pad.changes(held, pad.neutral())
         if events:

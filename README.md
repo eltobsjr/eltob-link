@@ -19,7 +19,7 @@
 |---|---|
 | <img src="docs/img/popup.png" width="300" alt="Pop-up com as nove abas da janela; na imagem, bateria, sinal, atalhos, música e avisos"> | <img src="docs/img/janela.png" width="520" alt="Janela do Eltob Link na página Início"> |
 
-O pop-up tem as nove seções da janela, em abas: dá para responder aviso, mandar mensagem, discar, ver fotos, abrir apps e espelhar sem abrir nada. Detalhes em [docs/INTERFACE.md](docs/INTERFACE.md).
+O pop-up tem o essencial da janela em nove abas: dá para responder aviso, mandar mensagem, discar, ver fotos, abrir apps e espelhar sem abrir nada. Detalhes em [docs/INTERFACE.md](docs/INTERFACE.md).
 
 <p align="center"><img src="docs/img/mensagens.png" width="628" alt="Página de mensagens, com conversa aberta"></p>
 
@@ -105,7 +105,7 @@ Ligue a **Depuração por Wi-Fi** nas opções de desenvolvedor e, na janela do 
 sudo dnf install pipewire-gstreamer gstreamer1-plugin-openh264
 ```
 
-Na janela, em **Este PC**, ligue **Tela e 2ª tela**; no app, toque em **Tela do PC**. Gestos, segurança e limites em [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
+Na janela, em **Tela e 2ª tela**, ligue o acesso; no app, toque em **Tela do PC**. Gestos, segurança e limites em [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
 
 ## Desenvolvimento
 

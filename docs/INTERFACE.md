@@ -24,18 +24,27 @@ Sem o celular ao alcance, as abas somem e ficam o motivo e o botão para resolve
 
 ## Janela (1100×700)
 
-À esquerda, sempre à vista: o cartão do celular (nome, rede, bateria, sinal, «Enviar» e «Tocar») e o menu. O número em «Conversas» são os avisos; em «Este PC», quem está usando o PC pelo celular.
+À esquerda, sempre à vista: o cartão do celular (nome, rede, bateria, «Enviar» e «Tocar») e o menu, uma página por função. O número em «Notificações» são os avisos; nas três páginas de «PC no celular», o 1 marca que o celular está usando aquilo agora. Desenho: https://claude.ai/artifact/KCDWjBD2AVGm8LEzT6Ucsj.
 
-| Seção | Conteúdo |
-|---|---|
-| Início | o que chegou: para ver e recebidos; música, fotos recentes e ações rápidas |
-| Conversas | Tudo (SMS, avisos e ligações por hora), SMS, Avisos, Ligações |
-| Arquivos e fotos | enviar e recebidos; as fotos mais recentes |
-| Celular | espelhar e comandos à esquerda; apps, ponto de acesso e não perturbe à direita |
-| Este PC | «O celular neste PC» (tela e 2ª tela, controle, terminal, todos os terminais), Tailscale, sessões do `tmux` («Ver aqui» ou separado) |
-| Ajustes | pareamento, diagnóstico, sincronização, qualidade da tela e proteções |
+| Grupo | Página | Conteúdo |
+|---|---|---|
+| Celular no PC | Início | para ver, recebidos, música, fotos recentes, ações rápidas |
+| | Mensagens | conversas SMS e a conversa aberta |
+| | Notificações | responder, dispensar (uma ou todas), «Todas» ou «Por app» |
+| | Chamadas | teclado, histórico e contatos |
+| | Fotos | a grade e a foto escolhida: abrir, salvar no PC, copiar |
+| | Arquivos | enviar, abrir os do celular, recebidos |
+| | Apps | busca e apps para abrir em janela |
+| | Tela do celular | prévia do estado, espelhar em janela ou aqui na barra, abertas, qualidade |
+| | Controles | navegação, volume, captura, mídia, não perturbe, ponto de acesso, área de transferência |
+| PC no celular | Tela e 2ª tela | o acesso, espelhar × estender, Tailscale, posição do monitor |
+| | Controle de jogo | o acesso, quem está jogando, passo a passo, teste dos botões |
+| | Terminal | o acesso, «Todos os terminais», sessões e a escolhida dentro da janela |
+| (embaixo) | Ajustes | Conexão, Sincronização, Espelhamento, Proteções |
 
-Os nomes das abas do pop-up continuam valendo em `--page`: `model.route` leva cada um à seção e à parte certas.
+Os nomes das abas do pop-up e os antigos (`conversas`, `celular`, `pc`) continuam valendo em `--page`: `model.route` leva cada um à página certa.
+
+O teste dos botões lê `GamepadState`, que o `link-gamepad` publica quando um botão muda (o analógico, até 10 vezes por segundo); o pop-up ignora essa propriedade.
 
 ## No código
 
@@ -46,7 +55,7 @@ Os nomes das abas do pop-up continuam valendo em `--page`: `model.route` leva ca
 | `extension/widgets.js` | botão, cartão, linha, avatar, interruptor |
 | `extension/dock.js` | «Espelhar aqui»: posiciona a janela do `scrcpy` e desenha o painel em volta |
 | `extension/model.js` | regras sem GNOME, testadas com node |
-| `app/link_app/pages*.py` | as páginas da janela; `pages_hub.py` tem as seções com partes, «Celular» e «Este PC» |
+| `app/link_app/pages*.py` | as páginas da janela; `pages_desk.py` tem Apps, Tela do celular e Controles; `pages_hub.py`, as abas de Ajustes e «PC no celular» |
 | `app/link_app/widgets.py` | as peças da janela |
 
 Para mexer numa aba do pop-up:

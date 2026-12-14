@@ -4,7 +4,7 @@ Usar o celular pareado como controle dos jogos do PC ou como mais um monitor. Os
 
 ## Controle de jogo
 
-1. **No PC:** ligue «Controle de jogo» (janela → Este PC, ou pop-up → Início ou Ajustes; cartão «O celular neste PC»). Vem desligado.
+1. **No PC:** ligue «Controle de jogo» (janela → Controle de jogo, ou pop-up → Início ou Ajustes; cartão «O celular neste PC»). Vem desligado.
 2. **No celular:** «Controle de jogo» no Início. A tela fica deitada.
 
 - O PC vê um **controle de Xbox 360** (`Eltob Link Controle`): Steam e a maioria dos jogos o reconhecem sem configurar.

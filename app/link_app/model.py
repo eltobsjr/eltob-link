@@ -2,12 +2,20 @@
 import time
 from urllib.parse import unquote
 
-NAV = [('inicio', 'Início', 'go-home-symbolic'), ('conversas', 'Conversas', 'mail-unread-symbolic'),
-       ('arquivos', 'Arquivos e fotos', 'folder-symbolic'), ('celular', 'Celular', 'phone-symbolic'),
-       ('pc', 'Este PC', 'computer-symbolic'), ('ajustes', 'Ajustes', 'emblem-system-symbolic')]
-# os nomes das abas do pop-up continuam valendo: (seção, parte dela)
-ALIASES = {'avisos': ('conversas', 'avisos'), 'mensagens': ('conversas', 'sms'), 'ligar': ('conversas', 'ligacoes'),
-           'fotos': ('arquivos', 'fotos'), 'arquivos': ('arquivos', 'arquivos'), 'apps': ('celular', ''), 'tela': ('celular', '')}
+# o menu: (grupo, [(página, rótulo, ícone)])
+NAV = [
+    ('Celular no PC', [('inicio', 'Início', 'go-home-symbolic'), ('mensagens', 'Mensagens', 'mail-unread-symbolic'),
+                       ('avisos', 'Notificações', 'preferences-system-notifications-symbolic'),
+                       ('chamadas', 'Chamadas', 'call-start-symbolic'), ('fotos', 'Fotos', 'image-x-generic-symbolic'),
+                       ('arquivos', 'Arquivos', 'folder-symbolic'), ('apps', 'Apps', 'view-app-grid-symbolic'),
+                       ('tela', 'Tela do celular', 'phone-symbolic'), ('controles', 'Controles', 'multimedia-equalizer-symbolic')]),
+    ('PC no celular', [('segunda', 'Tela e 2ª tela', 'video-display-symbolic'),
+                       ('jogo', 'Controle de jogo', 'input-gaming-symbolic'),
+                       ('terminal', 'Terminal', 'utilities-terminal-symbolic')]),
+]
+# os nomes das abas do pop-up e os antigos continuam valendo: (página, parte dela)
+ALIASES = {'ligar': ('chamadas', ''), 'sms': ('mensagens', ''), 'conversas': ('mensagens', ''),
+           'celular': ('tela', ''), 'pc': ('segunda', '')}
 # terminal do sistema -> como pedir que ele rode um comando
 TERMINALS = (('ptyxis', ['--new-window', '--']), ('gnome-terminal', ['--']), ('kgx', ['--']), ('konsole', ['-e']),
              ('xterm', ['-e']))
@@ -28,14 +36,6 @@ def terminal_command(command, which):
 
 def greeting(hour):
     return 'Bom dia' if 5 <= hour < 12 else 'Boa tarde' if 12 <= hour < 18 else 'Boa noite'
-
-
-def recent(conversations, notifications, calls, limit=40):
-    """Mensagens, avisos e ligações numa lista só, do mais novo para o mais antigo: [(quando, tipo, item)]."""
-    items = [(c.get('at') or 0, 'sms', c) for c in conversations]
-    items += [(n.get('at') or 0, 'aviso', n) for n in notifications]
-    items += [(c.get('date') or 0, 'ligacao', c) for c in calls]
-    return sorted(items, key=lambda item: item[0], reverse=True)[:limit]
 
 
 HELP_ADB = 'Precisa da Depuração por Wi-Fi: faça o pareamento do canal «Tela e chamadas».'

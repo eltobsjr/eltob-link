@@ -8,7 +8,6 @@ linhas JSON na saída; termina quando a entrada fecha.
 import json
 import os
 import socket
-import ssl
 import sys
 import threading
 from pathlib import Path

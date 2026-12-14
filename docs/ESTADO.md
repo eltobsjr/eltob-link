@@ -1,43 +1,31 @@
 # Estado do Eltob Link
 
-Atualizado em 2026-12-13. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
+Atualizado em 2026-12-14. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
 
 ## Onde paramos
 
-Em 2026-12-14, instalado no PC e no celular, **sem commit e sem confirmação em uso**:
+Em 2026-12-14 tudo abaixo entrou na `main` (PRs [#1](https://github.com/eltobsjr/eltob-link/pull/1) e [#2](https://github.com/eltobsjr/eltob-link/pull/2)), com o CI passando. Está instalado no PC e no celular, **sem confirmação em uso**:
 
 - **Som do PC no celular** (botão «Som» na Tela do PC) e **bitrate adaptativo** ([TELA-DO-PC.md](TELA-DO-PC.md)). Ideias tiradas do [TailRemote](https://github.com/LewisOrton/tailremote); HEVC e ponteiro local ficaram de fora (sem codificador e sem a posição do ponteiro).
-- **Espelhar aqui** na aba Tela ([INTERFACE.md](INTERFACE.md)). Só aparece depois de sair e entrar na sessão. Testado só no rig, com uma janela de mentira no lugar do `scrcpy`.
-
-Feito depois do que está abaixo, com commit no ramo `terminal-e-janela-nova` (sem push), instalado no PC e no celular e sem confirmação em uso:
-
+- **Espelhar aqui** na aba Tela ([INTERFACE.md](INTERFACE.md)). Testado só no rig, com uma janela de mentira no lugar do `scrcpy`.
 - **Terminal no celular** ([TERMINAL.md](TERMINAL.md)): sessões do `tmux`, digital ou PIN, funciona com o PC bloqueado. Desligado de fábrica.
-- **Nome:** textos do PC falam «Eltob Link»; os atalhos do KDE Connect somem do menu (o `install.sh` cria cópias em `~/.local/share/applications`, o `make uninstall` apaga).
-- **Janela nova** ([INTERFACE.md](INTERFACE.md)): celular na lateral, Conversas, Arquivos e fotos, Celular e Este PC. Desenho: https://claude.ai/artifact/EiLA8WVx9TpX4wMm2APxv8. Feche a janela antiga antes de abrir.
-- **App do celular:** Início separado por assunto, tela de procurar o PC redesenhada e botões que não quebram mais em duas linhas.
+- **Tela do PC no celular** ([TELA-DO-PC.md](TELA-DO-PC.md)): três modos e escolha de tela.
+- **Janela nova e pop-up com nove abas** ([INTERFACE.md](INTERFACE.md)). Desenho: https://claude.ai/artifact/EiLA8WVx9TpX4wMm2APxv8.
+- **App do celular:** Início separado por assunto e tela de procurar o PC redesenhada.
+- **Nome:** textos do PC falam «Eltob Link»; os atalhos do KDE Connect somem do menu.
 - **Tailscale:** IP do PC adicionado no app; falta testar fora do Wi-Fi de casa.
 
-Três coisas novas, todas com commit e instaladas no PC e no celular (SM-A366E), **ainda sem confirmação em uso**:
+**Preparação para divulgar:** `ruff` + `.editorconfig`, `make lint`, CI, `CONTRIBUTING.md`, `SECURITY.md`, resumo em inglês, restos do KDE removidos, `adb/link-adb` dividido em `adb/link_adb/`. A extensão agora é `link@eltobsjr.github.io` (a `eltob-sidebar` e o `~/.config/eltob-theme/apply.py` acompanharam).
 
-- **Tela do PC no celular** ([TELA-DO-PC.md](TELA-DO-PC.md)), com o acesso ligado. Três modos (Toque, Trackpad, Mouse) e escolha de tela ou todas.
-- **Pop-up com as nove abas** ([INTERFACE.md](INTERFACE.md)). Só aparece na sessão real depois de sair e entrar.
-- **Janela mais cheia.** Feche a que estiver aberta antes de reabrir.
+O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral. O repositório é público: https://github.com/eltobsjr/eltob-link.
 
-O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral, sem conferência item por item. O Celular Indicator foi removido. O repositório é público: https://github.com/eltobsjr/eltob-link.
-
-Última verificação (2026-12-13): `make check` ok, `make test` 118 testes Python e 9 de Node ok, `make apk` ok, capturas do rig sem erro.
-
-## Preparação para divulgar (2026-12-14)
-
-Feito: `ruff` + `.editorconfig`, `make lint`, CI em `.github/workflows/ci.yml` (roda num Fedora 44; conferido no podman, ainda não no GitHub), `CONTRIBUTING.md`, `SECURITY.md`, `android/README.md` próprio.
-
-Falta decidir: apagar `android/fastlane`, `android/.gitlab*` (são do KDE); dividir `adb/link-adb` (1200 linhas); interface só em português; ligar o aviso privado de falhas no GitHub.
+Última verificação (2026-12-14): `make check`, `make lint`, `make test` (119 testes Python e 9 de Node), `make apk` e o rig sem erro.
 
 ## Próximos passos
 
-1. Depois de reiniciar o PC: **ligar «Terminal pelo celular»** (janela → Este PC). Ainda está desligado: o serviço que rodava antes era anterior à instalação. Depois, a lista «A confirmar» de [TERMINAL.md](TERMINAL.md).
-2. Usar cada aba do pop-up e a janela nova com o celular.
-3. No celular, abrir «Tela do PC» e percorrer a lista «Testes» de [TELA-DO-PC.md](TELA-DO-PC.md).
+1. **Sair da sessão e entrar de novo** (extensão com identificador novo). Se o ícone não voltar: `gnome-extensions enable link@eltobsjr.github.io`.
+2. Testar **Espelhar aqui**, o **som** e a **Tela do PC** (lista em [TELA-DO-PC.md](TELA-DO-PC.md)); depois, o Terminal (lista «A confirmar» de [TERMINAL.md](TERMINAL.md)).
+3. No GitHub, ligar **Private vulnerability reporting** (o `SECURITY.md` aponta para ele). Só então divulgar.
 4. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
 
 ## Diferenças para o desenho e lacunas
@@ -66,7 +54,7 @@ janela (app/, GTK4 + Adw) ───────┘                              
 - `service/link_service/`: `kde.py` (D-Bus do KDE Connect), `phone.py` (SMS, contatos, arquivos, fotos, mídia), `adb.py` (pareamento, presença, diagnóstico), `desk.py` (espelhamento, ações, ajustes), `state.py`, `service.py`.
 - `extension/`: `extension.js` (indicador, abas, rascunhos), `tabs.js` (conteúdo de cada aba), `widgets.js` e `model.js` (testável sem GNOME).
 - `app/link_app/`: a janela; `model.py` é testável sem GTK.
-- `adb/`: pareamento, espelhamento e ações por adb, com testes em `tests/test_adb.py`.
+- `adb/`: pareamento, espelhamento e ações por adb (entrada `link-adb`, código em `link_adb/`), com testes em `tests/test_adb.py`.
 - `android/`: fork GPL do KDE Connect. O que é nosso está em `src/main/java/org/kde/kdeconnect/ui/eltob/`, mais tema, ícone, nome e identificador (`io.github.eltobsjr.link.phone`). Ver `android/README.md`.
 
 ## Comandos

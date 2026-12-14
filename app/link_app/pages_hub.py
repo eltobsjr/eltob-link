@@ -8,7 +8,7 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib, Gtk
 
-from . import model
+from . import model, terminal
 from .pages import Page, columns
 from .pages_desk import action
 from .pages_phone import entry
@@ -183,9 +183,11 @@ class ThisPc(Page):
     def __init__(self, app):
         super().__init__(app)
         self.sessions, self.address, self.failed = [], '', ''
+        self.viewing, self.pane = '', None          # sessão aberta dentro da janela
 
     def heading(self):
-        return 'Este PC', 'O que o celular pode fazer aqui', model.BADGES.get(model.status(self.app.state))
+        subtitle = f'Terminal «{self.viewing}»' if self.viewing else 'O que o celular pode fazer aqui'
+        return 'Este PC', subtitle, model.BADGES.get(model.status(self.app.state))
 
     def opened(self):
         self.load()
@@ -209,21 +211,63 @@ class ThisPc(Page):
             'SetSetting', '(ss)', key, json.dumps(w.get_active())))
         return out
 
+    def update(self):
+        if not self.viewing:
+            super().update()
+        elif self.pane.get_parent() is not self.body:       # redesenhar tiraria o foco do terminal
+            clear(self.body)
+            name = self.viewing
+            self.body.set_vexpand(True)
+            self.body.append(row(button('Voltar', self.leave, icon='go-previous-symbolic'), box(hexpand=True),
+                                 button('Abrir separado', lambda: self.open_outside(name),
+                                        icon='window-new-symbolic')))
+            self.body.append(self.pane)
+
+    def view(self, name):
+        self.viewing = name
+        self.pane = terminal.Terminal(term.tmux('attach-session', '-t', f'={name}'), self.leave)
+        self.update()
+        self.app.refresh()
+
+    def open_outside(self, name):
+        if self.viewing:
+            self.leave()
+        self.open(name)
+
+    def leave(self):
+        self.pane.close()
+        self.viewing, self.pane = '', None
+        self.update()
+        self.load()
+        self.app.refresh()
+
+    def switch_all(self, widget, _param):
+        try:
+            term.hook(widget.get_active())
+        except OSError as error:
+            self.app.toast(f'Não consegui mudar o arquivo do shell: {error.strerror}')
+            return
+        self.app.toast('Vale para os terminais abertos a partir de agora' if widget.get_active() else
+                       'Os próximos terminais abrem sem o tmux')
+
     def build(self):
         remote = self.app.client.get('Remote') or {}
-        terminal = self.app.client.get('Terminal') or {}
+        access = self.app.client.get('Terminal') or {}
         seen = remote.get('error') or (f"{remote['client']} está vendo a tela agora" if remote.get('client') else
                                        'Ninguém vendo agora. O GNOME avisa enquanto ele vê.')
         screen = card('Tela do PC no celular',
                       two_lines('Acesso pelo celular', 'Ver e controlar este PC',
                                 self.toggle('remote_access', bool(remote.get('on')), 'Acesso pelo celular')),
                       label(seen, 'link-meta', wrap=True))
-        used = terminal.get('error') or (f"{terminal['client']} está com um terminal aberto" if terminal.get('client') else
-                                         'Só o celular pareado entra, mesmo com o PC bloqueado.')
+        used = access.get('error') or (f"{access['client']} está com um terminal aberto" if access.get('client') else
+                                       'Só o celular pareado entra, mesmo com o PC bloqueado.')
+        every = Gtk.Switch(active=term.hooked(), valign=Gtk.Align.CENTER, tooltip_text='Todos os terminais')
+        every.connect('notify::active', self.switch_all)
         shell = card('Terminal no celular',
                      two_lines('Terminal pelo celular', 'Comandos neste PC',
-                               self.toggle('terminal_access', bool(terminal.get('on')), 'Terminal pelo celular')),
-                     label(used, 'link-meta', wrap=True))
+                               self.toggle('terminal_access', bool(access.get('on')), 'Terminal pelo celular')),
+                     label(used, 'link-meta', wrap=True),
+                     two_lines('Todos os terminais', 'Os novos já abrem no tmux', every))
         away = card('Fora de casa', two_lines('Tailscale', self.address,
                                               button('Copiar', self.copy_address, valign=Gtk.Align.CENTER)),
                     label('No app do celular, adicione este endereço em «Adicionar pelo IP».', 'link-meta', wrap=True)
@@ -232,7 +276,9 @@ class ThisPc(Page):
         for s in self.sessions:
             detail = f"{s['command']} · {s['path']}" + (' · rodando' if s['running'] else '')
             rows.append(two_lines(s['name'], detail, row(
-                button('Abrir aqui', lambda n=s['name']: self.open(n), valign=Gtk.Align.CENTER),
+                button('Ver aqui', lambda n=s['name']: self.view(n), valign=Gtk.Align.CENTER) if terminal.Vte else None,
+                button('', lambda n=s['name']: self.open(n), icon='window-new-symbolic', valign=Gtk.Align.CENTER,
+                       tooltip_text='Abrir em terminal separado'),
                 button('', lambda n=s['name']: self.kill(n), 'danger', icon='window-close-symbolic',
                        valign=Gtk.Align.CENTER, tooltip_text='Encerrar'), spacing=4)))
         empty = self.failed or 'Nenhuma sessão do tmux aberta.'
@@ -264,7 +310,7 @@ class ThisPc(Page):
             if error:
                 self.app.toast(error)
             else:
-                self.open(name)
+                (self.view if terminal.Vte else self.open)(name)
                 self.load()
         background(term.create, done)
 

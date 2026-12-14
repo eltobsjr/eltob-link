@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Abre o terminal do PC dentro de uma sessão do tmux, para o celular alcançá-lo.
+
+Chamado pelo trecho no .zshrc/.bashrc. Fechar a janela encerra a sessão, como num terminal comum.
+Sai com erro quando não consegue: aí o shell continua sem o tmux.
+"""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import terminal_lib as term  # noqa: E402
+
+
+def caller():
+    """O shell que chamou: um terminal bash continua bash, mesmo com o zsh de padrão."""
+    try:
+        program = os.readlink(f'/proc/{os.getppid()}/exe')
+    except OSError:
+        return ''
+    return program if os.path.basename(program) in ('bash', 'zsh') else ''
+
+
+def main():
+    home = Path.home()
+    options = []
+    if not (home / '.tmux.conf').exists() and not (home / '.config' / 'tmux' / 'tmux.conf').exists():
+        options = ['set-option', '-g', 'history-limit', '20000', ';']
+    for attempt in range(5):                      # vários terminais abrindo juntos disputam o nome
+        try:
+            name = term.create(folder=os.getcwd(), prefix='pc', options=options, program=caller())
+            break
+        except ValueError as error:
+            if attempt == 4:
+                print(f'Eltob Link: {error}', file=sys.stderr)
+                return 1
+    target = f'={name}:'
+    term.run('set-option', '-t', target, 'status', 'off')
+    if shutil.which('wl-copy'):                   # selecionar com o mouse copia para o sistema
+        term.run('set-option', '-s', 'copy-command', 'wl-copy')
+    # destroy-unattached só depois de entrar: numa sessão sem ninguém, ela morreria na hora
+    return subprocess.call(term.tmux('attach-session', '-t', f'={name}', ';',
+                                     'set-option', 'destroy-unattached', 'on'))
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f'Eltob Link: {error}', file=sys.stderr)
+        sys.exit(1)

@@ -2,7 +2,7 @@
 [tool.ruff]
 target-version = "py311"
 line-length = 140
-extend-include = ["service/eltob-linkd", "app/eltob-link", "adb/link-adb", "remote/link-remote", "remote/link-terminal", "tests/fakes/*"]
+extend-include = ["service/eltob-linkd", "app/eltob-link", "adb/link-adb", "remote/link-remote", "remote/link-terminal", "remote/link-shell", "tests/fakes/*"]
 extend-exclude = ["android"]
 
 [tool.ruff.lint]

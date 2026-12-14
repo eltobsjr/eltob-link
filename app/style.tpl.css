@@ -54,3 +54,14 @@ button.link-btn.key { min-height: 36px; font-size: 15px; font-family: "JetBrains
 .link switch:checked { background-color: {{blue}}; }
 .link switch:checked > slider { background-color: {{crust}}; }
 .link-app { padding: 12px 4px; }
+@define-color link_term_bg {{crust}};
+@define-color link_term_fg {{text}};
+@define-color link_term_0 {{surface1}};
+@define-color link_term_1 {{red}};
+@define-color link_term_2 {{green}};
+@define-color link_term_3 {{yellow}};
+@define-color link_term_4 {{blue}};
+@define-color link_term_5 {{pink}};
+@define-color link_term_6 {{teal}};
+@define-color link_term_7 {{subtext0}};
+.link-term { padding: 8px; border-radius: 16px; background-color: {{crust}}; }

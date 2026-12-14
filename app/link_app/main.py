@@ -35,7 +35,7 @@ class Window(Adw.ApplicationWindow):
             nav.append(tab)
             self.tabs[name], self.counts[name] = tab, count
         nav.set_vexpand(True)
-        side = box(self.phone, nav, css='link-side')
+        side = box(self.phone, nav, css='link-side', hexpand=False)     # sem isto ela estica conforme a página
         side.set_size_request(232, -1)
 
         self.title_label = label('', 'link-title')

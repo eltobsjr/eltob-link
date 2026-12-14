@@ -1,14 +1,17 @@
 import json
 import os
+import pty
 import shutil
 import socket
 import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'remote'))
@@ -32,6 +35,66 @@ class ParseTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             term.size({'cols': '80'})
         self.assertEqual(term.size({'cols': 1, 'rows': 9999}), (2, 500))
+
+
+class HookTest(unittest.TestCase):
+    def test_adds_at_the_top_once_and_removes_cleanly(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {'HOME': home}):
+            real, link = Path(home, 'dotfiles'), Path(home, '.zshrc')
+            real.write_text('neofetch\n')
+            real.chmod(0o600)
+            link.symlink_to(real)
+            self.assertFalse(term.hooked())
+            term.hook(True)
+            term.hook(True)
+            text = real.read_text()
+            self.assertTrue(text.startswith(term.BEGIN) and text.endswith('neofetch\n') and term.hooked())
+            self.assertEqual((text.count(term.BEGIN), real.stat().st_mode & 0o777, link.is_symlink()), (1, 0o600, True))
+            for shell in filter(shutil.which, ('bash', 'zsh')):
+                subprocess.run([shell, '-n', str(real)], check=True)
+            term.hook(False)
+            self.assertEqual(real.read_text(), 'neofetch\n')
+            self.assertFalse(Path(home, '.bashrc').exists())
+
+
+@unittest.skipUnless(shutil.which('tmux'), 'sem tmux')
+class ShellTest(unittest.TestCase):
+    def test_the_terminal_opens_inside_tmux_and_ends_with_the_window(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp).resolve()
+            socket_path = str(folder / 'tmux')
+            env = {'LINK_TMUX_SOCKET': socket_path, 'HOME': str(folder), 'SHELL': '/bin/sh',
+                   'TERM': 'xterm-256color', 'PATH': os.environ['PATH'], 'LANG': 'C.UTF-8'}
+            master, slave = pty.openpty()
+            client = subprocess.Popen(['setsid', '-c', sys.executable, str(ROOT / 'remote' / 'link-shell')],
+                                      stdin=slave, stdout=slave, stderr=slave, env=env, cwd=folder)
+            os.close(slave)
+
+            def drain():
+                try:
+                    while os.read(master, 4096):
+                        pass
+                except OSError:
+                    pass
+            threading.Thread(target=drain, daemon=True).start()
+            tmux = ['tmux', '-S', socket_path]
+            try:
+                def ask(*args):
+                    return subprocess.run([*tmux, *args], capture_output=True, text=True).stdout.strip()
+                limit = time.monotonic() + 15
+                while ask('show-options', '-v', '-t', '=pc-1:', 'destroy-unattached') != 'on':
+                    self.assertLess(time.monotonic(), limit)
+                    time.sleep(0.1)
+                self.assertEqual(ask('display-message', '-p', '-t', '=pc-1:', '#{pane_current_path}'), str(folder))
+                self.assertEqual(ask('show-options', '-v', '-t', '=pc-1:', 'status'), 'off')
+                os.write(master, b'exit\r')
+                self.assertEqual(client.wait(10), 0)
+                self.assertEqual(ask('list-sessions'), '')
+            finally:
+                subprocess.run([*tmux, 'kill-server'], capture_output=True)
+                client.kill()
+                client.wait()
+                os.close(master)
 
 
 @unittest.skipUnless(all(map(shutil.which, ('tmux', 'openssl', 'setsid'))), 'sem tmux, openssl ou setsid')

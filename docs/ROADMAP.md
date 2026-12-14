@@ -124,6 +124,13 @@ Acrescentada em 2026-12-13. Detalhes em [INTERFACE.md](INTERFACE.md).
 - [x] Janela sem meia página vazia.
 - [ ] Usar com o celular: responder, enviar mensagem, anexar, abrir apps pelo pop-up.
 
+### 11. O PC no celular e a janela por função
+Acrescentada em 2026-12-14.
+- [x] Terminal: todos os terminais novos no `tmux`, e terminal dentro da janela.
+- [x] Controle de jogo e segunda tela.
+- [x] Janela com uma página por função.
+- [ ] Confirmar controle e segunda tela no aparelho.
+
 ## Paridade com o Celular Indicator
 
 - [ ] Cartão do celular e "visto por último"

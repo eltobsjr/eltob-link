@@ -10,8 +10,9 @@ Use **Security → Report a vulnerability** neste repositório do GitHub (aviso 
 
 ## O que esperar do projeto
 
-- «Acesso pelo celular» e «Terminal pelo celular» vêm desligados; desligados, nada escuta.
+- Tela do PC (com a segunda tela), controle de jogo e terminal vêm desligados; desligados, nada escuta.
+- O terminal executa comandos com a sua conta, mesmo com o PC bloqueado; no app ele pede digital ou PIN.
 - Só entra o certificado de um aparelho pareado no KDE Connect.
 - Não exponha as portas na internet. Fora de casa, use uma VPN.
 
-Detalhes em [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md) e [docs/TERMINAL.md](docs/TERMINAL.md).
+Detalhes em [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md), [docs/TERMINAL.md](docs/TERMINAL.md) e [docs/CONTROLE-E-SEGUNDA-TELA.md](docs/CONTROLE-E-SEGUNDA-TELA.md).

@@ -4,39 +4,36 @@ Atualizado em 2026-12-14. Leia isto primeiro ao retomar; o plano por fases está
 
 ## Onde paramos
 
-Em 2026-12-14 tudo abaixo entrou na `main` (PRs [#1](https://github.com/eltobsjr/eltob-link/pull/1) e [#2](https://github.com/eltobsjr/eltob-link/pull/2)), com o CI passando. Está instalado no PC e no celular, **sem confirmação em uso**:
+Tudo está na `main` (desde 2026-12-14, sem PR), com o CI passando. Instalado no PC e no celular, com o `eltob-linkd` reiniciado.
 
-- **Som do PC no celular** (botão «Som» na Tela do PC) e **bitrate adaptativo** ([TELA-DO-PC.md](TELA-DO-PC.md)). Ideias tiradas do [TailRemote](https://github.com/LewisOrton/tailremote); HEVC e ponteiro local ficaram de fora (sem codificador e sem a posição do ponteiro).
-- **Espelhar aqui** na aba Tela ([INTERFACE.md](INTERFACE.md)). Testado só no rig, com uma janela de mentira no lugar do `scrcpy`.
-- **Terminal no celular** ([TERMINAL.md](TERMINAL.md)): sessões do `tmux`, digital ou PIN, funciona com o PC bloqueado. Desligado de fábrica.
-- **Tela do PC no celular** ([TELA-DO-PC.md](TELA-DO-PC.md)): três modos e escolha de tela.
-- **Janela nova e pop-up com nove abas** ([INTERFACE.md](INTERFACE.md)). Desenho: https://claude.ai/artifact/EiLA8WVx9TpX4wMm2APxv8.
-- **App do celular:** Início separado por assunto e tela de procurar o PC redesenhada.
-- **Nome:** textos do PC falam «Eltob Link»; os atalhos do KDE Connect somem do menu.
-- **Tailscale:** IP do PC adicionado no app; falta testar fora do Wi-Fi de casa.
+O que entrou no dia 14:
 
-**Preparação para divulgar:** `ruff` + `.editorconfig`, `make lint`, CI, `CONTRIBUTING.md`, `SECURITY.md`, resumo em inglês, restos do KDE removidos, `adb/link-adb` dividido em `adb/link_adb/`. A extensão agora é `link@eltobsjr.github.io` (a `eltob-sidebar` e o `~/.config/eltob-theme/apply.py` acompanharam).
+- **Janela com uma página por função:** menu em «Celular no PC» e «PC no celular», Ajustes em quatro abas ([INTERFACE.md](INTERFACE.md)). Desenho: https://claude.ai/artifact/KCDWjBD2AVGm8LEzT6Ucsj.
+- **Controle de jogo** (com teste dos botões na janela) e **segunda tela** ([CONTROLE-E-SEGUNDA-TELA.md](CONTROLE-E-SEGUNDA-TELA.md)).
+- **«Todos os terminais»** (cada terminal novo abre no `tmux`) e **terminal dentro da janela** ([TERMINAL.md](TERMINAL.md)).
+- **App do celular:** Início por assunto (Telas, Controlar o PC, Mais).
+- README com todas as funções e capturas novas.
+
+Antes disso (PRs [#1](https://github.com/eltobsjr/eltob-link/pull/1) e [#2](https://github.com/eltobsjr/eltob-link/pull/2)): Tela do PC no celular com som, Terminal, Espelhar aqui, pop-up com nove abas, extensão renomeada para `link@eltobsjr.github.io`, CI, `CONTRIBUTING.md`, `SECURITY.md`.
+
+**Ligado neste PC:** Tela e 2ª tela, controle de jogo, terminal, «Todos os terminais», envio automático do que se copia e Não perturbe junto.
+
+## A confirmar em uso
+
+- Controle de jogo: analógicos, botões juntos, Steam, atraso, e o teste dos botões acendendo.
+- Segunda tela: nitidez, toque no lugar certo, girar, sair e voltar.
+- Janela: salvar e copiar foto, notificações «Por app», «Atender»/«Desligar».
+- Som na Tela do PC, Espelhar aqui e o Terminal (lista «A confirmar» de [TERMINAL.md](TERMINAL.md)).
+- Tailscale fora do Wi-Fi de casa.
 
 O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral. O repositório é público: https://github.com/eltobsjr/eltob-link.
 
-Última verificação (2026-12-14): `make check`, `make lint`, `make test` (119 testes Python e 9 de Node), `make apk` e o rig sem erro.
-
-## Janela com uma página por função (2026-12-14)
-
-Menu em «Celular no PC» e «PC no celular», Ajustes em quatro abas ([INTERFACE.md](INTERFACE.md)). Conferida no rig; teste dos botões e terminal embutido conferidos num compositor isolado. Falta ver em uso: salvar e copiar foto, «Por app» e o teste dos botões com o celular de verdade (precisa do `eltob-linkd` reiniciado).
-
-## Ligado neste PC (2026-12-14)
-
-Acesso pelo celular, Terminal pelo celular e envio automático do que se copia; extensão `link@eltobsjr.github.io` habilitada; aviso privado de falhas ligado no GitHub. No app, o «Som» da Tela do PC vem desligado: tocar uma vez, ele lembra.
-
-Depois disso, direto na `main`: **«Todos os terminais»** (cada terminal novo abre no `tmux`) e **«Ver aqui»** (terminal dentro da janela), em [TERMINAL.md](TERMINAL.md). A lateral da janela voltou aos 232 px do desenho.
-
-Também na `main`: **controle de jogo** e **segunda tela** ([CONTROLE-E-SEGUNDA-TELA.md](CONTROLE-E-SEGUNDA-TELA.md)), testados só no PC. Pop-up, janela e app reorganizados em torno deles (cartão «O celular neste PC»; Início do app por assunto).
+Última verificação (2026-12-14): `make check`, `make lint`, `make test` (126 testes Python e 9 de Node) e o rig sem erro; `make apk` sem mudança no app desde a última compilação.
 
 ## Próximos passos
 
-1. **Sair da sessão e entrar de novo** (identificador novo da extensão; o serviço também passa a rodar o código novo).
-2. Testar **Espelhar aqui**, o **som** e a **Tela do PC** (lista em [TELA-DO-PC.md](TELA-DO-PC.md)) e o Terminal (lista «A confirmar» de [TERMINAL.md](TERMINAL.md)).
+1. **Sair da sessão e entrar de novo**, para o pop-up carregar a versão nova.
+2. Passar pela lista «A confirmar em uso».
 3. Só então divulgar. Faltam capturas do Espelhar aqui no README, e uma primeira versão marcada (tag e release) ajudaria quem chega.
 4. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
 
@@ -59,6 +56,8 @@ Também na `main`: **controle de jogo** e **segunda tela** ([CONTROLE-E-SEGUNDA-
 - O interruptor «Não perturbe» aparece desligado até a primeira ação.
 - O pop-up mediu 334 px (e não 340) na primeira abertura, no shell isolado.
 - No pop-up, o anexo de mensagem aparece como botão, sem miniatura; Ajustes traz só o principal.
+- LT e RT do controle são tudo ou nada; o jogo não faz o celular vibrar.
+- A janela marca com «1» a página do «PC no celular» em uso, o que o desenho não tinha.
 - Sem botões de ação nas notificações: o KDE Connect não os publica no D-Bus.
 
 ## Como o projeto está montado
@@ -67,7 +66,7 @@ Também na `main`: **controle de jogo** e **segunda tela** ([CONTROLE-E-SEGUNDA-
 ícone + popup (extension/, GJS) ─┐
                                  ├─ D-Bus io.github.eltobsjr.Link ─ service/ ─┬─ kdeconnectd ══ app (android/)
 janela (app/, GTK4 + Adw) ───────┘                                            ├─ adb/link-adb ─ adb, scrcpy
-                                                                              └─ remote/link-remote ═ app (tela do PC)
+                                                                              └─ remote/link-{remote,terminal,gamepad} ═ app
 ```
 
 - O serviço é a única fonte de estado: propriedades em JSON, sem polling.

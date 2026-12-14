@@ -325,6 +325,9 @@ class Device : PacketReceiver {
     val isReachable: Boolean
         get() = links.isNotEmpty()
 
+    /** IP do aparelho na rede local, se houver uma ligação por rede. */
+    fun address(): java.net.InetAddress? = links.firstNotNullOfOrNull { (it as? org.kde.kdeconnect.backends.lan.LanLink)?.address }
+
     fun addLink(link: BaseLink) {
         var unsent = emptyList<NetworkPacketWithCallback>()
         synchronized(sendChannel) {

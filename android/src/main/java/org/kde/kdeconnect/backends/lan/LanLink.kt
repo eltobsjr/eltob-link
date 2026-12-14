@@ -46,6 +46,9 @@ class LanLink(
 
     override val name = "LanLink"
 
+    /** Endereço do outro lado, para a tela do PC (ui/eltob). */
+    val address: java.net.InetAddress? get() = socket.inetAddress
+
     override fun disconnect() {
         Log.i(TAG, "Disconnect socket: ${socket.hashCode()}")
         try {

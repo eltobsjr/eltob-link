@@ -14,7 +14,8 @@ from .adb import Run, data_dir
 DEFAULTS = {'audio': False, 'turn_screen_off': False, 'stay_awake': True, 'free_resize': True,
             'fullscreen': False, 'always_on_top': False, 'max_size': 1280, 'max_fps': 60, 'bit_rate': 8,
             'render_driver': 'opengl', 'gpu_safe': True, 'resource_limits': True, 'memory_limit': 1024,
-            'sync_dnd': False, 'auto_clipboard': False, 'capture_dir': ''}
+            'sync_dnd': False, 'auto_clipboard': False, 'capture_dir': '',
+            'remote_access': False}
 ACTIONS = {'back', 'home', 'recents', 'power', 'wakeup', 'volume-up', 'volume-down', 'mute', 'play-pause',
            'next', 'previous', 'answer', 'hangup', 'camera', 'screenshot', 'pull-photo', 'apps', 'call',
            'calllog', 'dnd', 'hotspot', 'helper'}

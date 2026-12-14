@@ -6,7 +6,8 @@ from contextlib import contextmanager
 from gi.repository import GLib, Gtk
 
 from . import model
-from .widgets import avatar, badge, box, button, buttons, card, clear, label, row, steps, two_lines
+from .widgets import (avatar, badge, box, button, buttons, card, clear, clickable, face, grow, label,
+                      load_thumbnails, row, steps, thumbnail, two_lines)
 
 LEVELS = {'ok': 'ok', 'warn': 'warn', 'error': 'crit'}
 
@@ -72,7 +73,18 @@ class Page(Gtk.ScrolledWindow):
 
 
 class Home(Page):
-    keys = ('State', 'Media')
+    keys = ('State', 'Media', 'Files', 'Conversations', 'Remote')
+
+    def __init__(self, app):
+        super().__init__(app)
+        self.thumbs = {}          # caminho -> textura (None se não deu)
+
+    def opened(self):
+        if model.status(self.app.state) not in ('connected', 'no_adb'):
+            return
+        self.app.client.call('LoadConversations')
+        if not ((self.app.client.get('Files') or {}).get('photos') or {}).get('items'):
+            self.app.client.call('LoadPhotos')
 
     def build(self):
         state = self.app.state
@@ -87,6 +99,9 @@ class Home(Page):
                     'no_daemon': 'Não consegui falar com o KDE Connect neste PC.'}.get(kind, 'O serviço não respondeu.')
             self.body.append(card('Nada para mostrar', label(text, 'link-meta', wrap=True), action))
             return
+        self.body.append(columns(box(*self.phone(state)), box(*self.news(state))))
+
+    def phone(self, state):
         signal, extra = model.signal(state)
         battery = state['device'].get('battery')
 
@@ -101,12 +116,6 @@ class Home(Page):
                                  button('Enviar', self.app.pick_files, icon='document-send-symbolic')),
                          buttons(button('Colar no celular', self.app.paste, icon='edit-paste-symbolic'),
                                  button('Tocar', lambda: self.app.client.call('Ring'), icon='preferences-system-notifications-symbolic')))
-        notes = state.get('notifications') or []
-        rows = [two_lines(n['title'] or n['app'], f"{n['app']} · {n['text']}" if n['title'] else n['text'],
-                          label(time.strftime('%H:%M', time.localtime(n['at'])) if n['at'] else '', 'link-meta'),
-                          avatar((n['app'] or n['title'] or '?')[:1].upper())) for n in notes]
-        recent = card('Notificações', *(rows or [label('Nenhuma notificação', 'link-meta')]),
-                      meta=f"{state.get('notification_count', 0)} no celular")
         media = self.app.client.get('Media') or {}
         playing = None
         if media.get('title'):
@@ -119,11 +128,50 @@ class Home(Page):
                                        'media-playback-pause-symbolic' if media.get('playing')
                                        else 'media-playback-start-symbolic')),
                                    button('', act('Next'), icon='media-skip-forward-symbolic')))
-        self.body.append(columns(box(status, shortcuts, playing), box(recent)))
+        remote = self.app.client.get('Remote') or {}
+        switch = Gtk.Switch(active=bool(remote.get('on')), valign=Gtk.Align.CENTER)
+        switch.connect('notify::active', lambda w, _p: self.app.client.call(
+            'SetSetting', '(ss)', 'remote_access', json.dumps(w.get_active())))
+        seen = f"{remote['client']} está vendo a tela" if remote.get('client') else 'Ver e controlar este PC'
+        access = card('', two_lines('Acesso pelo celular', seen, switch))
+        received = [two_lines(model.file_name(item['url']), model.when(item['at']),
+                              button('Abrir', lambda u=item['url']: Gtk.UriLauncher(uri=u).launch(self.app, None, None)))
+                    for item in (self.app.client.get('Files') or {}).get('received', [])[:4]]
+        files = grow(card('Recebidos do celular',
+                          *(received or [label('Nada recebido ainda.', 'link-meta')])))
+        return [status, shortcuts, playing, access, files]
+
+    def news(self, state):
+        notes = state.get('notifications') or []
+        rows = [two_lines(n['title'] or n['app'], f"{n['app']} · {n['text']}" if n['title'] else n['text'],
+                          label(time.strftime('%H:%M', time.localtime(n['at'])) if n['at'] else '', 'link-meta'),
+                          avatar((n['app'] or n['title'] or '?')[:1].upper())) for n in notes[:4]]
+        recent = card('Notificações', *(rows or [label('Nenhuma notificação', 'link-meta')]),
+                      meta=f"{state.get('notification_count', 0)} no celular")
+        talks = [clickable(two_lines(c['name'], c['last'], label(model.when(c['at']), 'link-meta'),
+                                     face(c['name'], c['photo'])),
+                           lambda: self.app.show_page('mensagens'))
+                 for c in (self.app.client.get('Conversations') or [])[:3]]
+        messages = card('Mensagens', *(talks or [label('Nenhuma conversa.', 'link-meta')]))
+        return [recent, messages, grow(self.gallery())]
+
+    def gallery(self):
+        photos = (self.app.client.get('Files') or {}).get('photos') or {}
+        items = photos.get('items', [])[:4]
+        if not items:
+            note = photos.get('error') or ('Lendo o celular…' if photos.get('loading') else 'Nenhuma foto.')
+            return card('Fotos recentes', label(note, 'link-meta', wrap=True))
+        strip = row(spacing=4, homogeneous=True, vexpand=True)
+        missing = []
+        for item in items:
+            picture = thumbnail(self.thumbs, item['path'], missing, 80)
+            strip.append(clickable(picture, lambda: self.app.show_page('fotos')))
+        load_thumbnails(self.thumbs, missing)
+        return card('Fotos recentes', strip)
 
 
 class Settings(Page):
-    keys = ('State', 'Diagnosis', 'Settings', 'Desk')
+    keys = ('State', 'Diagnosis', 'Settings', 'Desk', 'Remote')
 
     def heading(self):
         return 'Ajustes', 'Valem na hora', model.BADGES.get(model.status(self.app.state))
@@ -183,6 +231,12 @@ class Settings(Page):
             out.set_selected(values.index(settings[key]) if settings[key] in values else 0)
             out.connect('notify::selected', lambda w, _p: self.save(key, values[w.get_selected()]))
             return two_lines(text, '', out)
+        remote = self.app.client.get('Remote') or {}
+        seen = remote.get('error') or (f"{remote['client']} está vendo a tela agora" if remote.get('client') else
+                                       'Só o celular pareado entra. O GNOME avisa enquanto ele vê.')
+        access = card('Tela do PC no celular',
+                      switch('remote_access', 'Acesso pelo celular', 'Ver e controlar este PC'),
+                      label(seen, 'link-meta', wrap=True))
         sync = card('Sincronização',
                     switch('auto_clipboard', 'Enviar o que eu copiar', 'PC → celular, sozinho'),
                     switch('sync_dnd', 'Não perturbe junto com o PC', 'Usa a Depuração por Wi-Fi'))
@@ -197,7 +251,7 @@ class Settings(Page):
                       switch('fullscreen', 'Tela cheia'), switch('always_on_top', 'Sempre no topo'))
         safety = card('Proteções', switch('gpu_safe', 'Só a GPU integrada', 'Evita travamentos com a NVIDIA'),
                       switch('resource_limits', 'Limite de memória e CPU', 'Encerra o espelhamento que passar'))
-        return [sync, screen, safety]
+        return [access, sync, screen, safety]
 
     def save(self, key, value):
         self.app.client.call('SetSetting', '(ss)', key, json.dumps(value))

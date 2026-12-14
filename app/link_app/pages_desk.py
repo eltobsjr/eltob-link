@@ -2,13 +2,16 @@
 from gi.repository import Gtk
 
 from . import model
-from .pages import Page
-from .pages_phone import clickable, entry
-from .widgets import avatar, box, button, buttons, card, clear, label, row, two_lines
+from .pages import Page, columns
+from .pages_phone import entry
+from .widgets import avatar, box, button, buttons, card, clear, clickable, grow, label, row, tile, two_lines
 
 KEYS = (('Voltar', 'back', 'go-previous-symbolic'), ('Início', 'home', 'go-home-symbolic'),
         ('Recentes', 'recents', 'view-grid-symbolic'), ('Tela', 'power', 'system-shutdown-symbolic'),
         ('Volume −', 'volume-down', 'audio-volume-low-symbolic'), ('Volume +', 'volume-up', 'audio-volume-high-symbolic'))
+
+EXTRAS = (('Captura', 'screenshot', 'camera-photo-symbolic'), ('Última foto', 'pull-photo', 'image-x-generic-symbolic'),
+          ('Câmera', 'camera', 'camera-web-symbolic'), ('Ponto de acesso', 'hotspot', 'network-wireless-hotspot-symbolic'))
 
 
 def action(app, name):
@@ -23,7 +26,8 @@ class Apps(Page):
         self.search = entry('Procurar app')
         self.search.connect('changed', lambda *_: self.fill())
         self.grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=8, row_spacing=8,
-                                max_children_per_line=3, min_children_per_line=2, homogeneous=True)
+                                max_children_per_line=6, min_children_per_line=4, homogeneous=True,
+                                valign=Gtk.Align.START)
         self.note = label('', 'link-meta', hexpand=True)
         self.content = box(row(self.search, button('Atualizar', action(app, 'apps'), icon='view-refresh-symbolic')),
                            self.note, self.grid)
@@ -53,7 +57,11 @@ class Apps(Page):
         self.note.set_label('Lendo os apps do celular (até 15 s)…' if 'apps' in desk.get('busy', [])
                             else f'{len(apps)} apps')
         for a in apps[:90]:
-            child = two_lines(a['label'], 'Aberto' if a['pkg'] in running else '', None, avatar(a['label'][:1].upper()))
+            mark = avatar(a['label'][:1].upper())
+            mark.set_halign(Gtk.Align.CENTER)
+            child = box(mark, label(a['label'], 'link-name', halign=Gtk.Align.CENTER),
+                        label('Aberto' if a['pkg'] in running else ' ', 'link-meta', halign=Gtk.Align.CENTER),
+                        spacing=4, css='link-app')
             self.grid.append(clickable(child, lambda a=a: self.app.mirror(a['pkg'], a['label']), 'link-tile'))
 
 
@@ -75,16 +83,14 @@ class Screen(Page):
         if not any(m['app'] == '' for m in mirrors):
             rows.append(button('Espelhar a tela', lambda: self.app.mirror(), 'primary', icon='phone-symbolic'))
         screen = card('Espelhamento', *rows)
-        grid = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True)
+        grid = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True, row_homogeneous=True, vexpand=True)
         for i, (text, name, icon) in enumerate(KEYS):
-            grid.attach(button(text, action(self.app, name), icon=icon), i % 2, i // 2, 1, 1)
+            grid.attach(tile(text, action(self.app, name), icon), i % 2, i // 2, 1, 1)
         controls = card('Controles', grid)
+        extra = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True, row_homogeneous=True, vexpand=True)
+        for i, (text, name, icon) in enumerate(EXTRAS):
+            extra.attach(tile(text, action(self.app, name), icon), i % 2, i // 2, 1, 1)
         dnd = Gtk.Switch(active=bool(desk.get('dnd')), valign=Gtk.Align.CENTER)
         dnd.connect('notify::active', lambda w, _p: client.call('Action', '(sas)', 'dnd', ['on' if w.get_active() else 'off']))
-        extras = card('No celular',
-                      buttons(button('Captura', action(self.app, 'screenshot'), icon='camera-photo-symbolic'),
-                              button('Última foto', action(self.app, 'pull-photo'), icon='image-x-generic-symbolic')),
-                      buttons(button('Câmera', action(self.app, 'camera'), icon='camera-web-symbolic'),
-                              button('Ponto de acesso', action(self.app, 'hotspot'), icon='network-wireless-hotspot-symbolic')),
-                      two_lines('Não perturbe', 'No celular', dnd))
-        self.body.append(row(box(screen, extras), box(controls), homogeneous=True))
+        extras = card('No celular', extra, two_lines('Não perturbe', 'No celular', dnd))
+        self.body.append(columns(box(screen, grow(extras)), grow(controls)))

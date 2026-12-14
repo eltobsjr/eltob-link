@@ -3,17 +3,7 @@ from gi.repository import Gio, GLib, Gtk
 
 from . import model
 from .pages import Page
-from .widgets import avatar, box, button, buttons, card, clear, label, row, two_lines
-
-
-def face(name, photo):
-    if photo:
-        image = Gtk.Image.new_from_file(photo)
-        image.set_pixel_size(34)
-        image.set_overflow(Gtk.Overflow.HIDDEN)
-        image.set_css_classes(['link-photo'])
-        return image
-    return avatar((name or '?')[:1].upper())
+from .widgets import box, button, buttons, card, clear, clickable, face, grow, label, row, two_lines
 
 
 def entry(placeholder, activate=None, **props):
@@ -21,13 +11,6 @@ def entry(placeholder, activate=None, **props):
     out.add_css_class('link-input')
     if activate:
         out.connect('activate', lambda *_: activate())
-    return out
-
-
-def clickable(child, action, css='link-item'):
-    out = Gtk.Button(child=child)
-    out.set_css_classes([css])
-    out.connect('clicked', lambda *_: action())
     return out
 
 
@@ -52,7 +35,9 @@ class Notices(Page):
         items = self.app.client.get('Notifications') or []
         if not items:
             self.body.append(card('Tudo em dia', label('Nenhuma notificação no celular.', 'link-meta')))
-        for n in items:
+        # várias notificações lado a lado em vez de uma fita larga e baixa
+        wide = [box(), box()] if len(items) > 1 else [box()]
+        for index, n in enumerate(items):
             def reply(field, nid=n['id']):
                 if field.get_text().strip():
                     self.app.client.call('Reply', '(ss)', nid, field.get_text(),
@@ -74,7 +59,9 @@ class Notices(Page):
                              'icon', icon='window-close-symbolic', valign=Gtk.Align.START) if n['dismissable'] else None
             head = two_lines(n['title'] or n['app'], f"{n['app']} · {model.when(n['at'])}".rstrip(' ·'),
                              dismiss, face(n['app'], n['icon']))
-            self.body.append(card('', head, label(n['text'], 'link-text', wrap=True), answer))
+            wide[index % len(wide)].append(card('', head, label(n['text'], 'link-text', wrap=True), answer))
+        if items:
+            self.body.append(row(*wide, homogeneous=True))
 
 
 class Messages(Page):

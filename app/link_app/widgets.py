@@ -1,5 +1,7 @@
 """Peças do Padrão Eltob em GTK4."""
-from gi.repository import Gtk, Pango
+import threading
+
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
 
 def label(text, css='', wrap=False, **props):
@@ -54,6 +56,23 @@ def buttons(*children):
     return row(*children, homogeneous=True)
 
 
+def grow(widget):
+    """Ocupa a altura que sobrar: a página não fica com metade vazia."""
+    widget.set_vexpand(True)
+    return widget
+
+
+def tile(text, on_click, icon=None, css=''):
+    """Botão grande, ícone em cima do texto."""
+    out = Gtk.Button(hexpand=True, vexpand=True)
+    out.set_child(box(Gtk.Image(icon_name=icon, pixel_size=22) if icon else None,
+                      label(text, halign=Gtk.Align.CENTER), spacing=4,
+                      halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER))
+    out.set_css_classes(f'link-btn {css}'.split())
+    out.connect('clicked', lambda *_: on_click())
+    return out
+
+
 def badge(text, kind=''):
     out = label(text.upper(), f'link-badge {kind}', valign=Gtk.Align.CENTER)
     out.set_ellipsize(Pango.EllipsizeMode.NONE)          # selo nunca corta
@@ -70,6 +89,56 @@ def avatar(letter):
     out = Gtk.Label(label=letter, valign=Gtk.Align.CENTER)
     out.set_css_classes(['link-avatar'])
     return out
+
+
+def face(name, photo):
+    if photo:
+        image = Gtk.Image.new_from_file(photo)
+        image.set_pixel_size(34)
+        image.set_overflow(Gtk.Overflow.HIDDEN)
+        image.set_css_classes(['link-photo'])
+        return image
+    return avatar((name or '?')[:1].upper())
+
+
+def clickable(child, action, css='link-item'):
+    out = Gtk.Button(child=child)
+    out.set_css_classes([css])
+    out.connect('clicked', lambda *_: action())
+    return out
+
+
+def thumbnail(cache, path, missing, size):
+    """Quadro de uma foto: usa a textura do cache ou anota em `missing` para carregar."""
+    picture = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, hexpand=True, vexpand=True)
+    picture.set_size_request(size, size)
+    picture.set_overflow(Gtk.Overflow.HIDDEN)
+    picture.set_css_classes(['link-thumb'])
+    if cache.get(path):
+        picture.set_paintable(cache[path])
+    elif path not in cache:
+        missing.append((path, picture))
+    return picture
+
+
+def load_thumbnails(cache, missing):
+    """As fotos vêm do celular pela rede: decodifica fora do laço da janela."""
+    def load():
+        for path, picture in missing:
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 264, 264, True)
+                texture = Gdk.Texture.new_for_pixbuf(pix.apply_embedded_orientation())
+            except GLib.Error:
+                texture = None
+
+            def show(path=path, picture=picture, texture=texture):
+                cache[path] = texture
+                if texture:
+                    picture.set_paintable(texture)
+                return False
+            GLib.idle_add(show)
+    if missing:
+        threading.Thread(target=load, daemon=True).start()
 
 
 def steps(*texts):

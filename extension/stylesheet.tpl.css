@@ -33,3 +33,29 @@
 .link-bar-icon.off { color: {{overlay1}}; }
 .link-pop-body { spacing: 8px; }
 .link-figure-line { spacing: 4px; }
+.link-tabs { spacing: 0; }
+.link-tab { width: 34px; height: 34px; border-radius: 12px; color: {{subtext0}}; }
+.link-tab:hover, .link-tab:focus { background-color: rgba({{blue.rgb}}, 0.16); }
+.link-tab.on { background-color: {{blue}}; color: {{crust}}; }
+.link-scroll { height: 500px; }
+.link-card .link-row { padding: 0; }
+.link-card .link-item .link-row { padding: 0 4px; }
+.link-input { height: 20px; padding: 7px 12px; border-radius: 12px; font-size: 13px; background-color: {{crust}}; color: {{text}}; border: 1px solid rgba({{text.rgb}}, 0.10); caret-color: {{text}}; selection-background-color: {{blue}}; selected-color: {{crust}}; }
+.link-input:focus { border-color: {{blue}}; }
+.link-item { border-radius: 12px; }
+.link-item:hover, .link-item:focus { background-color: rgba({{blue.rgb}}, 0.16); }
+.link-list { spacing: 4px; }
+.link-bubble { max-width: 230px; border-radius: 16px; padding: 8px 12px; font-size: 13px; background-color: {{surface0}}; color: {{text}}; }
+.link-bubble.out { background-color: {{blue}}; color: {{crust}}; }
+.link-text { font-size: 13px; color: {{text}}; }
+.link-btn.danger { background-color: rgba({{crit.rgb}}, 0.16); color: {{crit}}; }
+.link-btn.key { font-family: "JetBrains Mono"; font-size: 15px; }
+.link-thumb { width: 98px; height: 98px; border-radius: 8px; background-color: {{surface0}}; }
+.link-thumb:hover, .link-thumb:focus { background-color: rgba({{blue.rgb}}, 0.16); }
+.link-thumbs { spacing: 4px; }
+.link-tile-app { border-radius: 12px; padding: 6px 8px; background-color: rgba({{surface0.rgb}}, 0.50); }
+.link-tile-app:hover, .link-tile-app:focus { background-color: rgba({{blue.rgb}}, 0.16); }
+.link-switch { width: 34px; height: 18px; padding: 2px; border-radius: 999px; background-color: {{surface1}}; }
+.link-switch.on { background-color: {{blue}}; }
+.link-knob { width: 18px; height: 18px; border-radius: 999px; background-color: {{text}}; }
+.link-switch.on .link-knob { background-color: {{crust}}; }

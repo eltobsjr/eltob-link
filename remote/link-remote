@@ -1,0 +1,426 @@
+#!/usr/bin/env python3
+"""Mostra a tela do PC no celular pareado e recebe mouse e teclado dele.
+
+Captura e entrada usam as interfaces do próprio GNOME (Mutter RemoteDesktop + ScreenCast): não há
+diálogo a cada conexão, e o GNOME mostra o indicador de compartilhamento enquanto alguém vê a tela.
+Só existe enquanto o ajuste «Acesso pelo celular» está ligado (o serviço o inicia e o encerra).
+Fala com o serviço por linhas JSON na saída; termina quando a entrada fecha.
+"""
+import collections
+import json
+import os
+import select
+import signal
+import socket
+import ssl
+import sys
+import threading
+import time
+from pathlib import Path
+
+import gi
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+gi.require_version('Gst', '1.0')
+gi.require_version('GLibUnix', '2.0')
+from gi.repository import Gio, GLib, GLibUnix, Gst  # noqa: E402
+
+import remote_lib as lib  # noqa: E402
+
+MAX_WIDTH = int(os.environ.get('LINK_REMOTE_MAX_WIDTH') or 1920)
+# do melhor para o mais disponível: NVIDIA, Intel/AMD, software (já vem no Fedora)
+ENCODERS = (
+    ('nvh264enc', 60, 'nvh264enc preset=low-latency-hq zerolatency=true rc-mode=cbr bitrate=12000 gop-size=120'),
+    ('vah264enc', 60, 'vah264enc rate-control=cbr bitrate=12000 key-int-max=120'),
+    ('openh264enc', 30, 'openh264enc complexity=low rate-control=bitrate bitrate=8000000 '
+                        'usage-type=screen gop-size=60'),
+)
+QUEUE_LIMIT = 30                # quadros pendentes antes de descartar até o próximo quadro-chave
+SHELL = 'org.gnome.Mutter'
+ALL = 'all'                     # «monitor» que é o desktop inteiro
+
+
+def emit(event, **data):
+    print(json.dumps({'event': event, **data}), flush=True)
+
+
+class Capture:
+    """Uma sessão do Mutter e o pipeline que codifica um monitor. Vive no laço principal."""
+
+    def __init__(self, bus, monitor, on_frame, on_ready, on_closed):
+        self.bus, self.on_frame, self.on_closed = bus, on_frame, on_closed
+        self.pipeline, self.subscriptions, self.closed, self.moved = None, [], False, False
+        self.monitors = monitors(bus)
+        primary = next((m for m in self.monitors if m['primary']), self.monitors[0])
+        everything = monitor == ALL and len(self.monitors) > 1
+        picked = next((m for m in self.monitors if m['name'] == monitor), primary)
+        if everything:          # a área que cobre as três, na posição em que estão no desktop
+            x, y, w, h = lib.bounding_box(self.monitors)
+            scale = max(m['scale'] for m in self.monitors)
+            self.monitor, self.logical = ALL, (w, h)
+            pixels = (round(w * scale), round(h * scale))
+        else:
+            self.monitor, self.logical = picked['name'], (picked['w'], picked['h'])
+            pixels = (picked['width'], picked['height'])
+        self.width, self.height = lib.video_size(*pixels, MAX_WIDTH)
+        self.on_ready = on_ready
+
+        self.session = self._call('RemoteDesktop', f'/org/gnome/Mutter/RemoteDesktop', 'CreateSession')[0]
+        session_id = self._call('RemoteDesktop', self.session, 'org.freedesktop.DBus.Properties.Get',
+                                GLib.Variant('(ss)', (f'{SHELL}.RemoteDesktop.Session', 'SessionId')))[0]
+        self.cast = self._call('ScreenCast', '/org/gnome/Mutter/ScreenCast', 'CreateSession',
+                               GLib.Variant('(a{sv})', ({'remote-desktop-session-id':
+                                                         GLib.Variant('s', session_id)},)))[0]
+        cursor = {'cursor-mode': GLib.Variant('u', 1)}      # o ponteiro vem desenhado no vídeo
+        if everything:
+            self.stream = self._call('ScreenCast', self.cast, 'Session.RecordArea',
+                                     GLib.Variant('(iiiia{sv})', (x, y, w, h, cursor)))[0]
+        else:
+            self.stream = self._call('ScreenCast', self.cast, 'Session.RecordMonitor',
+                                     GLib.Variant('(sa{sv})', (self.monitor, cursor)))[0]
+        self._subscribe('ScreenCast.Stream', 'PipeWireStreamAdded', self.stream, self._stream_added)
+        self._subscribe('RemoteDesktop.Session', 'Closed', self.session, lambda *_: self.close(notify=True))
+        self._call('RemoteDesktop', self.session, 'Session.Start')
+
+    def _call(self, service, path, method, args=None):
+        iface, _, name = method.rpartition('.')
+        if not iface.startswith('org.'):
+            iface = '.'.join(filter(None, (SHELL, service, iface)))
+        out = self.bus.call_sync(f'{SHELL}.{service}', path, iface, name, args, None,
+                                 Gio.DBusCallFlags.NONE, 3000, None)
+        return out.unpack() if out is not None else ()
+
+    def _subscribe(self, iface, name, path, callback):
+        self.subscriptions.append(self.bus.signal_subscribe(
+            None, f'{SHELL}.{iface}', name, path, None, Gio.DBusSignalFlags.NONE, callback))
+
+    def _stream_added(self, _bus, _sender, _path, _iface, _name, params):
+        node = params.unpack()[0]
+        self.pipeline = self._pipeline(node)
+        if not self.pipeline:
+            print('nenhum codificador de vídeo funcionou', file=sys.stderr)
+            self.close(notify=True)
+            return
+        self.pipeline.get_by_name('sink').connect('new-sample', self._sample)
+        watch = self.pipeline.get_bus()
+        watch.add_signal_watch()
+        watch.connect('message::error', self._error)
+        self.on_ready(self)
+        self.pipeline.set_state(Gst.State.PLAYING)
+
+    def _pipeline(self, node):
+        """O primeiro codificador que existe e de fato inicia."""
+        for factory, fps, encoder in ENCODERS:
+            if not Gst.ElementFactory.find(factory):
+                continue
+            try:
+                pipeline = Gst.parse_launch(
+                    f'pipewiresrc path={node} do-timestamp=true keepalive-time=100 always-copy=true '
+                    f'! videorate drop-only=true max-rate={fps} '
+                    '! videoconvert n-threads=4 ! videoscale n-threads=4 '
+                    f'! video/x-raw,format={"I420" if factory == "openh264enc" else "NV12"},'
+                    f'width={self.width},height={self.height} '
+                    '! queue leaky=downstream max-size-buffers=1 max-size-bytes=0 max-size-time=0 '
+                    f'! {encoder} ! h264parse config-interval=-1 '
+                    '! video/x-h264,stream-format=byte-stream,alignment=au '
+                    '! appsink name=sink emit-signals=true sync=false')
+            except GLib.Error as error:
+                print(f'{factory}: {error.message}', file=sys.stderr)
+                continue
+            if pipeline.set_state(Gst.State.READY) != Gst.StateChangeReturn.FAILURE:
+                return pipeline
+            pipeline.set_state(Gst.State.NULL)
+        return None
+
+    def _sample(self, sink):
+        buffer = sink.emit('pull-sample').get_buffer()
+        ok, data = buffer.map(Gst.MapFlags.READ)
+        if ok:
+            self.on_frame(bytes(data.data), not buffer.has_flags(Gst.BufferFlags.DELTA_UNIT))
+            buffer.unmap(data)
+        return Gst.FlowReturn.OK
+
+    def _error(self, _bus, message):
+        print(message.parse_error(), file=sys.stderr)
+        self.close(notify=True)
+
+    def keyframe(self):
+        if self.pipeline:
+            structure = Gst.Structure.new_from_string('GstForceKeyUnit, all-headers=(boolean)true')
+            self.pipeline.get_by_name('sink').send_event(
+                Gst.Event.new_custom(Gst.EventType.CUSTOM_UPSTREAM, structure))
+
+    def input(self, payload):
+        calls = lib.actions(payload, *self.logical)
+        if not self.moved and calls and calls[0][0] == 'NotifyPointerMotionAbsolute':
+            self.moved = True
+            calls = calls * 2     # o primeiro movimento de uma sessão nova perde o eixo X
+        for method, signature, args in calls:
+            if '{stream}' in signature:
+                signature, args = signature.replace('{stream}', 's'), (self.stream, *args)
+            self.bus.call(f'{SHELL}.RemoteDesktop', self.session, f'{SHELL}.RemoteDesktop.Session', method,
+                          GLib.Variant(signature, args), None, Gio.DBusCallFlags.NONE, 1000, None, self._checked, method)
+
+    def _checked(self, bus, result, method):
+        try:
+            bus.call_finish(result)
+        except GLib.Error as error:
+            print(f'{method}: {error.message}', file=sys.stderr)
+
+    def close(self, notify=False):
+        if self.closed:
+            return
+        self.closed = True
+        for subscription in self.subscriptions:
+            self.bus.signal_unsubscribe(subscription)
+        if self.pipeline:
+            self.pipeline.set_state(Gst.State.NULL)
+        try:
+            self._call('RemoteDesktop', self.session, 'Session.Stop')
+        except GLib.Error:
+            pass
+        if notify:
+            self.on_closed()
+
+
+def monitors(bus):
+    """[{name, x, y, w, h (no desktop), width, height (pixels), scale, primary}], da esquerda para a direita."""
+    _serial, physical, logical, _props = bus.call_sync(
+        f'{SHELL}.DisplayConfig', '/org/gnome/Mutter/DisplayConfig', f'{SHELL}.DisplayConfig', 'GetCurrentState',
+        None, None, Gio.DBusCallFlags.NONE, 3000, None).unpack()
+    sizes, info = {}, {}
+    for spec, modes, properties in physical:
+        info[spec[0]] = {'title': properties.get('display-name', ''), 'builtin': bool(properties.get('is-builtin'))}
+        for mode in modes:
+            if mode[6].get('is-current'):
+                sizes[spec[0]] = (mode[1], mode[2])
+    out = []
+    for x, y, scale, transform, primary, specs, _properties in sorted(logical):
+        name = specs[0][0]
+        if name in sizes:
+            width, height = sizes[name]
+            if transform % 2:           # tela em pé
+                width, height = height, width
+            out.append({'name': name, 'x': x, 'y': y, 'w': round(width / scale), 'h': round(height / scale),
+                        'width': width, 'height': height, 'scale': scale, 'primary': primary, **info[name]})
+    return out
+
+
+class Client:
+    """A conexão de um celular. Uma thread só lê e escreve no TLS; o resto passa por filas."""
+
+    def __init__(self, server, sock, name):
+        self.server, self.sock, self.name = server, sock, name
+        self.queue, self.lock = collections.deque(), threading.Lock()
+        self.wake_read, self.wake_write = os.pipe()
+        os.set_blocking(self.wake_write, False)
+        self.alive, self.need_key, self.deadline = True, True, 0
+
+    def send(self, kind, payload):
+        with self.lock:
+            self.queue.append(lib.pack(kind, payload))
+        self._wake()
+
+    def frame(self, data, key):
+        with self.lock:
+            if len(self.queue) > QUEUE_LIMIT:      # o celular não está dando conta
+                self.queue = collections.deque(m for m in self.queue if m[:1] != lib.VIDEO)
+                self.need_key = True
+                GLib.idle_add(self.server.keyframe)
+            if self.need_key and not key:
+                return
+            self.need_key = False
+            self.queue.append(lib.pack(lib.VIDEO, bytes([key]) + data))
+        self._wake()
+
+    def _wake(self):
+        try:
+            os.write(self.wake_write, b'.')
+        except OSError:
+            pass
+
+    def stop(self, *last):
+        """Encerra; `last` = (tipo, conteúdo) é a despedida que ainda precisa chegar."""
+        with self.lock:
+            self.queue = collections.deque([lib.pack(*last)] if last else [])
+            self.alive, self.deadline = False, time.monotonic() + 2
+        self._wake()
+
+    def run(self):
+        reader, out = lib.Reader(), memoryview(b'')
+        self.sock.setblocking(False)
+        try:
+            while self.alive or ((out or self.queue) and time.monotonic() < self.deadline):
+                if not out:
+                    with self.lock:
+                        out = memoryview(self.queue.popleft() if self.queue else b'')
+                ready_read, ready_write, _ = select.select(
+                    [self.sock, self.wake_read], [self.sock] if out else [], [],
+                    0 if self.sock.pending() else 5)
+                if self.wake_read in ready_read:
+                    os.read(self.wake_read, 4096)
+                if self.sock in ready_read or self.sock.pending():
+                    try:
+                        data = self.sock.recv(16384)
+                        if not data:
+                            break
+                        for kind, payload in reader.feed(data):
+                            if kind == lib.INPUT:
+                                GLib.idle_add(self.server.input, self, payload)
+                    except (ssl.SSLWantReadError, ssl.SSLWantWriteError):
+                        pass
+                if out and self.sock in ready_write:
+                    try:
+                        out = out[self.sock.send(out[:65536]):]
+                    except (ssl.SSLWantReadError, ssl.SSLWantWriteError):
+                        pass
+        except (OSError, ValueError):
+            pass
+        finally:
+            self.sock.close()
+            GLib.idle_add(self.server.gone, self)
+
+
+class Server:
+    """Um celular por vez; quem chega depois toma o lugar (é assim que uma reconexão funciona)."""
+
+    def __init__(self, bus, port):
+        self.bus, self.client, self.capture = bus, None, None
+        self.monitor, self.changed, self.refresh = '', 0, 0
+        bus.signal_subscribe(None, f'{SHELL}.DisplayConfig', 'MonitorsChanged', '/org/gnome/Mutter/DisplayConfig',
+                             None, Gio.DBusSignalFlags.NONE, self._monitors_changed)
+        self.listener = socket.create_server(('', port), family=socket.AF_INET6, dualstack_ipv6=True)
+        GLib.io_add_watch(self.listener.fileno(), GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN, self._accept)
+        emit('listening', port=self.listener.getsockname()[1])
+
+    def _accept(self, *_):
+        sock, _address = self.listener.accept()
+        threading.Thread(target=self._handshake, args=(sock,), daemon=True).start()
+        return True
+
+    def _handshake(self, sock):
+        try:
+            sock.settimeout(10)
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            context, devices = lib.tls_context()
+            secure = context.wrap_socket(sock, server_side=True)
+            name = devices[secure.getpeercert(binary_form=True)]     # só certificado pareado
+        except (OSError, KeyError, ValueError) as error:
+            print(f'conexão recusada: {error}', file=sys.stderr)
+            sock.close()
+            return
+        client = Client(self, secure, name)
+        GLib.idle_add(self._start, client)
+        client.run()
+
+    def _start(self, client, monitor=''):
+        if self.client and self.client is not client:
+            self.client.stop()
+        self.client = client
+        self._capture(monitor)
+        return GLib.SOURCE_REMOVE
+
+    def _capture(self, monitor):
+        self.monitor = monitor
+        if self.capture:
+            self.capture.close()
+            self.capture = None
+        client = self.client
+
+        def ready(capture):
+            client.need_key = True
+            names = lib.labels(capture.monitors)
+            client.send(lib.CONFIG, json.dumps({
+                'width': capture.width, 'height': capture.height, 'monitor': capture.monitor,
+                'monitors': [{'name': m['name'], 'label': label}
+                             for m, label in zip(capture.monitors, names)]}).encode())
+            emit('client', name=client.name)
+        try:
+            self.capture = Capture(self.bus, monitor, client.frame, ready, self._closed)
+        except (GLib.Error, StopIteration, IndexError) as error:
+            print(error, file=sys.stderr)
+            self._closed()
+
+    def _monitors_changed(self, *_):
+        """Ligaram, desligaram ou mudaram uma tela: espera assentar e manda a lista nova."""
+        self.changed = time.monotonic()
+        if self.refresh:
+            GLib.source_remove(self.refresh)
+        self.refresh = GLib.timeout_add(800, self._reload)
+
+    def _reload(self):
+        self.refresh = 0
+        if self.client:
+            self._capture(self.monitor)          # a que sumiu dá lugar à principal
+        return GLib.SOURCE_REMOVE
+
+    def _closed(self):
+        """O GNOME encerrou a sessão. Pode ser só a tela que sumiu: espera antes de desistir."""
+        self.capture = None
+        GLib.timeout_add(700, self._give_up)
+
+    def _give_up(self):
+        """Tela bloqueada ou «parar compartilhamento»: avisa o celular e encerra."""
+        if self.client and not self.capture and not self.refresh and time.monotonic() - self.changed > 3:
+            self.client.stop(lib.ERROR, json.dumps(
+                {'text': 'O PC encerrou o compartilhamento. A tela pode estar bloqueada.'}).encode())
+        return GLib.SOURCE_REMOVE
+
+    def keyframe(self):
+        if self.capture:
+            self.capture.keyframe()
+        return GLib.SOURCE_REMOVE
+
+    def input(self, client, payload):
+        if client is self.client and self.capture:
+            try:
+                event = json.loads(payload)
+                if isinstance(event, dict) and event.get('t') == 'monitor':
+                    self._capture(str(event.get('name', '')))
+                else:
+                    self.capture.input(payload)
+            except (ValueError, KeyError, TypeError) as error:
+                print(f'entrada ignorada: {error}', file=sys.stderr)
+        return GLib.SOURCE_REMOVE
+
+    def gone(self, client):
+        os.close(client.wake_read)
+        os.close(client.wake_write)
+        if client is self.client:
+            self.client = None
+            if self.capture:
+                self.capture.close()
+                self.capture = None
+            emit('gone')
+        return GLib.SOURCE_REMOVE
+
+    def close(self):
+        if self.capture:
+            self.capture.close()
+
+
+def main():
+    Gst.init(None)
+    loop = GLib.MainLoop()
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    try:
+        server = Server(bus, int(os.environ.get('LINK_REMOTE_PORT') or lib.PORT))
+    except OSError as error:
+        emit('error', text=f'Não consegui abrir a porta {lib.PORT}: {error.strerror}')
+        return 1
+
+    def stdin_closed(*_):                     # o serviço morreu ou desligou o acesso
+        if not os.read(0, 4096):
+            loop.quit()
+            return False
+        return True
+    GLib.io_add_watch(0, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP, stdin_closed)
+    for number in (signal.SIGTERM, signal.SIGINT):
+        GLibUnix.signal_add(GLib.PRIORITY_HIGH, number, loop.quit)
+    loop.run()
+    server.close()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

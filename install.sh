@@ -8,13 +8,17 @@ DEST="$DATA_HOME/eltob-link"
 BUS_DIR="$DATA_HOME/dbus-1/services"
 
 /usr/bin/python3 -c "import gi" 2>/dev/null || { echo "ERRO: falta python3-gobject (sudo dnf install python3-gobject)" >&2; exit 1; }
+/usr/bin/gst-inspect-1.0 pipewiresrc >/dev/null 2>&1 && /usr/bin/gst-inspect-1.0 openh264enc >/dev/null 2>&1 ||
+    echo "AVISO: a tela do PC no celular precisa de: sudo dnf install pipewire-gstreamer gstreamer1-plugin-openh264"
 rpm -q kde-connect >/dev/null 2>&1 || echo "AVISO: kde-connect não instalado (sudo dnf install kde-connect)"
 
-mkdir -p "$DEST/service/link_service" "$DEST/adb" "$DEST/app/link_app" "$BUS_DIR" "$DATA_HOME/applications"
+mkdir -p "$DEST/service/link_service" "$DEST/adb" "$DEST/remote" "$DEST/app/link_app" "$BUS_DIR" "$DATA_HOME/applications"
 install -m 755 "$ROOT/service/eltob-linkd" "$DEST/service/"
 install -m 644 "$ROOT"/service/link_service/*.py "$DEST/service/link_service/"
 install -m 755 "$ROOT/adb/link-adb" "$DEST/adb/"
 install -m 644 "$ROOT/adb/adb_lib.py" "$DEST/adb/"
+install -m 755 "$ROOT/remote/link-remote" "$DEST/remote/"
+install -m 644 "$ROOT/remote/remote_lib.py" "$DEST/remote/"
 install -m 755 "$ROOT/app/eltob-link" "$DEST/app/"
 install -m 644 "$ROOT"/app/link_app/*.py "$DEST/app/link_app/"
 /usr/bin/python3 "$ROOT/scripts/eltob-setup.py" render --template "$ROOT/app/style.tpl.css" \

@@ -81,6 +81,7 @@ fun HomeScreen(device: Device, activity: Activity, phoneBattery: Int?, onControl
             }
         }
         val tiles = listOfNotNull(
+            Triple(R.drawable.ic_eltob_pc, "Tela do PC" to "Ver e controlar") { activity.startActivity(RemoteActivity.intent(activity, device.deviceId)) },
             device.button("SharePlugin")?.let { b -> Triple(R.drawable.ic_eltob_send, "Enviar arquivo" to "Para o PC") { b.onClick(activity) } },
             device.button("ClipboardPlugin")?.let { b -> Triple(R.drawable.ic_eltob_clip, "Copiar para o PC" to "Área de transferência") { b.onClick(activity) } },
             device.loadedPlugins["FindRemoteDevicePlugin"]?.getUiMenuEntries()?.firstOrNull()?.let { e -> Triple(R.drawable.ic_eltob_bell, "Tocar o PC" to "Para achar o PC") { e.onClick(activity) } },
@@ -201,10 +202,11 @@ private fun Modifier.touchpad(mouse: MousePadPlugin) = pointerInput(mouse) {
 }
 
 @Composable
-fun ControlScreen(device: Device, onKeyboard: () -> Unit) {
+fun ControlScreen(device: Device, onScreen: () -> Unit, onKeyboard: () -> Unit) {
     val mouse = device.loadedPlugins["MousePadPlugin"] as? MousePadPlugin
     EltobPage(scroll = false) {
         Header(R.drawable.ic_eltob_mouse, "Controle", "Mouse, teclado e mídia do PC")
+        EltobButton("Ver a tela do PC", kind = Kind.Primary, onClick = onScreen)
         if (mouse == null) {
             Text("O controle do PC está desligado nos ajustes deste PC.", fontSize = 13.sp, color = Eltob.Sub)
             return@EltobPage
@@ -223,7 +225,7 @@ fun ControlScreen(device: Device, onKeyboard: () -> Unit) {
             EltobButton("Botão direito", Modifier.weight(1f)) { mouse.sendRightClick() }
         }
         MediaCard(device)
-        EltobButton("Abrir teclado", kind = Kind.Primary, onClick = onKeyboard)
+        EltobButton("Abrir teclado", onClick = onKeyboard)
     }
 }
 

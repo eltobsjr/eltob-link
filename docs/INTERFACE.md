@@ -1,0 +1,45 @@
+# Interface no PC
+
+Duas telas sobre o mesmo serviço D-Bus: o **pop-up** da barra, para o que se faz de passagem, e a **janela**, para o resto. Nenhuma guarda estado próprio.
+
+## Pop-up (340 px)
+
+Cabeçalho do celular, nove ícones de aba, o nome da aba, o conteúdo (rola) e «Abrir janela», que abre na mesma aba.
+
+| Aba | Conteúdo |
+|---|---|
+| Início | bateria, sinal, atalhos, mídia do celular, acesso pelo celular, último aviso |
+| Avisos | notificações, com responder e dispensar |
+| Mensagens | conversas e a conversa aberta, com envio e anexo |
+| Ligar | teclado, ligar, atender, desligar, histórico e contatos |
+| Fotos | até 12 recentes |
+| Arquivos | enviar, abrir os arquivos do celular, recebidos |
+| Apps | busca e apps para abrir em janela |
+| Tela | espelhar, navegação e volume, captura, câmera, ponto de acesso, não perturbe |
+| Ajustes | acesso pelo celular, sincronização e o estado dos dois canais; o resto fica na janela |
+
+Sem o celular ao alcance, as abas somem e ficam o motivo e o botão para resolver.
+
+## Janela
+
+As mesmas seções, com mais espaço. O Início junta status, atalhos, mídia, acesso pelo celular e recebidos (esquerda) e notificações, conversas e fotos recentes (direita). Ele pede as fotos ao celular quando é aberto, se ainda não as tem.
+
+## No código
+
+| Arquivo | O que tem |
+|---|---|
+| `extension/extension.js` | indicador, abas, redesenho, rascunhos, área de transferência |
+| `extension/tabs.js` | o conteúdo de cada aba (`PANES`) |
+| `extension/widgets.js` | botão, cartão, linha, avatar, interruptor |
+| `extension/model.js` | regras sem GNOME, testadas com node |
+| `app/link_app/pages*.py` | as páginas da janela |
+| `app/link_app/widgets.py` | as peças da janela |
+
+Para mexer numa aba do pop-up:
+
+- cada aba declara em `keys` as propriedades do serviço que a redesenham; o corpo só é refeito quando uma delas muda;
+- campo de texto se cria com `ui.field(chave, …)`: o rascunho, o foco e o cursor sobrevivem ao redesenho;
+- lista filtrada por um campo se refaz sozinha (`searchable`), sem recriar o campo;
+- miniaturas vêm de `ui.thumbnail`, que carrega fora do laço do GNOME e pede só a altura (pedindo os dois lados a foto estica).
+
+`tests/rig/rig.sh <pasta>` captura cada aba e cada página num GNOME isolado, e confere que o texto digitado no pop-up sobrevive ao redesenho. A extensão nova só carrega na sessão real depois de sair e entrar.

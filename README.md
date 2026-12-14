@@ -13,9 +13,11 @@
 
 ## No PC
 
-| Ícone na barra | Janela |
+| Pop-up da barra | Janela |
 |---|---|
-| <img src="docs/img/popup.png" width="300" alt="Pop-up com bateria, sinal, notificações e atalhos"> | <img src="docs/img/janela.png" width="520" alt="Janela do Eltob Link na página Início"> |
+| <img src="docs/img/popup.png" width="300" alt="Pop-up com as nove abas da janela; na imagem, bateria, sinal, atalhos, música e avisos"> | <img src="docs/img/janela.png" width="520" alt="Janela do Eltob Link na página Início"> |
+
+O pop-up tem as nove seções da janela, em abas: dá para responder aviso, mandar mensagem, discar, ver fotos, abrir apps e espelhar sem abrir nada. Detalhes em [docs/INTERFACE.md](docs/INTERFACE.md).
 
 <p align="center"><img src="docs/img/mensagens.png" width="628" alt="Página de mensagens, com conversa aberta"></p>
 
@@ -36,6 +38,7 @@
 - **Fotos e arquivos** do celular, e envio nos dois sentidos.
 - **Tela espelhada** e apps do celular em janela (via [scrcpy](https://github.com/Genymobile/scrcpy)).
 - **Controle do PC** pelo celular: touchpad, teclado e mídia.
+- **Tela do PC no celular** (experimental, só GNOME): ver e controlar o PC, com o mesmo pareamento. Desligado de fábrica. Veja [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
 - **Área de transferência**, fazer o celular (ou o PC) tocar, bateria e sinal.
 - **Depuração por Wi-Fi que se religa sozinha** quando o celular troca de rede.
 
@@ -45,10 +48,11 @@
  PC                                                      Celular
  ícone + pop-up (GJS) ─┐
                        ├─ D-Bus ─ serviço ─┬─ kdeconnectd ══ Wi-Fi ══ app Eltob Link
- janela (GTK4 + Adw) ──┘                   └─ adb / scrcpy ═════════ Depuração por Wi-Fi
+ janela (GTK4 + Adw) ──┘                   ├─ adb / scrcpy ═════════ Depuração por Wi-Fi
+                                           └─ link-remote ══════════ tela do PC (TLS, porta 1764)
 ```
 
-São dois canais. O **KDE Connect** é obrigatório. A **Depuração por Wi-Fi** é opcional e só é precisa para espelhar a tela, abrir apps e ler o histórico de ligações.
+São dois canais principais. O **KDE Connect** é obrigatório. A **Depuração por Wi-Fi** é opcional e só é precisa para espelhar a tela, abrir apps e ler o histórico de ligações.
 
 ## Instalação
 
@@ -88,6 +92,14 @@ Instale o APK de `android/build/outputs/apk/release/`, abra o app, toque no seu 
 ### 3. Tela espelhada (opcional)
 
 Ligue a **Depuração por Wi-Fi** nas opções de desenvolvedor e, na janela do PC, vá em **Ajustes → Parear**. Em **Ajustes → «Instalar no celular»**, o PC dá ao app a permissão de religar a depuração.
+
+### 4. Tela do PC no celular (opcional)
+
+```bash
+sudo dnf install pipewire-gstreamer gstreamer1-plugin-openh264
+```
+
+Na janela, em **Ajustes**, ligue **Acesso pelo celular**; no app, toque em **Tela do PC**. Gestos, segurança e limites em [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
 
 ## Desenvolvimento
 

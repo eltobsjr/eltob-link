@@ -1,0 +1,71 @@
+"""Acesso pelo celular: liga e desliga o processo que mostra a tela do PC (remote/link-remote)."""
+import json
+import os
+from pathlib import Path
+
+from gi.repository import Gio, GLib
+
+PROGRAM = Path(__file__).resolve().parents[2] / 'remote' / 'link-remote'
+
+
+class Remote:
+    def __init__(self, publish):
+        self.publish = publish
+        self.proc = None
+        self.data = {'on': False, 'client': '', 'error': ''}
+
+    def enable(self, on):
+        if on == (self.proc is not None):
+            return
+        if on:
+            self._start()
+        else:
+            proc, self.proc = self.proc, None
+            proc.get_stdin_pipe().close(None)      # o processo sai quando a entrada fecha
+            self._set(on=False, client='', error='')
+
+    def _start(self):
+        program = os.environ.get('LINK_REMOTE') or str(PROGRAM)
+        try:
+            # o Python do sistema: é nele que estão o GStreamer e o gi
+            proc = Gio.Subprocess.new(['/usr/bin/python3', program],
+                                      Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE)
+        except GLib.Error as error:
+            self._set(on=False, error=error.message)
+            return
+        self.proc = proc
+        self._set(on=True, client='', error='')
+        self._read(Gio.DataInputStream.new(proc.get_stdout_pipe()), proc)
+
+    def _read(self, stream, proc):
+        def done(source, result):
+            try:
+                line, _length = source.read_line_finish_utf8(result)
+            except GLib.Error:
+                line = None
+            if proc is not self.proc:              # desligado: o que sobrou não vale
+                return
+            if line is None:
+                self.proc = None
+                self._set(on=False, client='', error=self.data['error'] or 'O acesso pelo celular parou sozinho')
+                return
+            try:
+                message = json.loads(line)
+                event = message['event']
+            except (ValueError, KeyError, TypeError):
+                message, event = {}, ''
+            if event == 'client':
+                self._set(client=str(message.get('name', '')))
+            elif event == 'gone':
+                self._set(client='')
+            elif event == 'error':
+                self._set(error=str(message.get('text', '')))
+            self._read(source, proc)
+        stream.read_line_async(GLib.PRIORITY_DEFAULT, None, done)
+
+    def _set(self, **values):
+        self.data.update(values)
+        self.publish('Remote', self.data)
+
+    def close(self):
+        self.enable(False)

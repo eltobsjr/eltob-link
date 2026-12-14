@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {view, batteryState, mayShare} from '../extension/model.js';
+import {view, batteryState, mayShare, when, matches, callText, TABS} from '../extension/model.js';
 
 const device = {id: 'a', name: 'Galaxy', battery: 78, charging: false, signal: 4, network_type: '5G'};
 const state = (status, over = {}) => ({status, device, notifications: [], notification_count: 0, last_seen: null, ...over});
@@ -48,4 +48,19 @@ test('Tela só com a Depuração por Wi-Fi pareada', () => {
     assert.equal(view(state('connected', {adb: 'never'})).screen, false);
     assert.equal(view(state('connected', {adb: 'online'})).screen, true);
     assert.equal(view(state('offline', {adb: 'online'})).screen, false);
+});
+
+test('nove abas, na ordem da janela', () => {
+    assert.deepEqual(TABS.map(t => t[0]), ['inicio', 'avisos', 'mensagens', 'ligar', 'fotos', 'arquivos', 'apps', 'tela', 'ajustes']);
+});
+
+test('hora de hoje, data do resto, busca e ligação', () => {
+    const noon = new Date(2026, 11, 13, 12, 0).getTime() / 1000;
+    assert.equal(when(noon, noon), '12:00');
+    assert.equal(when(noon - 86400, noon), '12/12');
+    assert.equal(when(0), '');
+    assert.equal(matches('ana', 'Ana Souza', null), true);
+    assert.equal(matches('zzz', 'Ana'), false);
+    assert.equal(callText({kind: 'recebida', duration: 245}), 'Recebida · 4:05');
+    assert.equal(callText({kind: 'perdida', duration: 0}), 'Perdida');
 });

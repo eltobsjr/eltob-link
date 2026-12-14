@@ -1,37 +1,24 @@
 # Estado do Eltob Link
 
-Atualizado em 2026-12-13, antes de reiniciar o PC. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
+Atualizado em 2026-12-13. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
 
 ## Onde paramos
 
-**Fase 8 (celular de verdade), em andamento.** PC e celular (SM-A366E) instalados e pareados nos dois canais. O Celular Indicator foi removido. O repositório é público: https://github.com/eltobsjr/eltob-link.
+Três coisas novas, todas com commit e instaladas no PC e no celular (SM-A366E), **ainda sem confirmação em uso**:
 
-Última verificação (2026-12-13): `make check` ok, `make test` 103 testes Python ok, `make apk` ok.
+- **Tela do PC no celular** ([TELA-DO-PC.md](TELA-DO-PC.md)), com o acesso ligado. Três modos (Toque, Trackpad, Mouse) e escolha de tela ou todas.
+- **Pop-up com as nove abas** ([INTERFACE.md](INTERFACE.md)). Só aparece na sessão real depois de sair e entrar.
+- **Janela mais cheia.** Feche a que estiver aberta antes de reabrir.
 
-## Primeiro depois de reiniciar
+O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral, sem conferência item por item. O Celular Indicator foi removido. O repositório é público: https://github.com/eltobsjr/eltob-link.
 
-1. Ver o ícone novo na barra lateral, na ilha de baixo. Ele já está em `enabled-extensions`.
-2. Abrir o pop-up e a janela e conferir se o celular aparece como conectado.
-3. No celular, abrir o app Eltob Link e conferir o «Conectado».
-4. Se não conectar, ver «Se algo não funcionar», no fim.
+Última verificação (2026-12-13): `make check` ok, `make test` 113 testes Python e 9 de Node ok, `make apk` ok, capturas do rig sem erro.
 
-## Falta testar (nunca foi usado de verdade)
+## Próximos passos
 
-- [ ] Pop-up na barra da sessão real (só visto no shell isolado).
-- [ ] Espelhar a tela e abrir apps do celular em janela.
-- [ ] Enviar arquivo nos dois sentidos.
-- [ ] Controle do PC pelo celular: o PC precisa autorizar o controle remoto (portal RemoteDesktop); sem isso o ponteiro não se mexe.
-- [ ] «Tocar o PC» (no celular) e «Tocar» (no PC).
-- [ ] A depuração religar sozinha ao trocar de Wi-Fi e depois de reiniciar o celular.
-- [ ] Área de transferência celular → PC: o `kdeconnectd` caiu no `QtClipboard` no Wayland, pode não funcionar.
-- [ ] Responder e dispensar notificação; responder SMS.
-- [ ] Suspender o PC, bloquear a tela e reiniciar.
-
-## Já confirmado no celular
-
-- Pareamento pelo KDE Connect e Depuração por Wi-Fi por QR.
-- Chegam ao PC: notificações, conversas, contatos, ligações, fotos e arquivos.
-- O app do celular abre com as telas novas (Permissões, Início, Controle) e sem erro no log.
+1. Sair da sessão e entrar de novo; usar cada aba do pop-up com o celular.
+2. No celular, abrir «Tela do PC» e percorrer a lista «Testes» de [TELA-DO-PC.md](TELA-DO-PC.md).
+3. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
 
 ## Diferenças para o desenho e lacunas
 
@@ -42,6 +29,7 @@ Atualizado em 2026-12-13, antes de reiniciar o PC. Leia isto primeiro ao retomar
 - «Não perturbe junto com o PC»: duas mudanças muito rápidas podem perder a segunda.
 - O interruptor «Não perturbe» aparece desligado até a primeira ação.
 - O pop-up mediu 334 px (e não 340) na primeira abertura, no shell isolado.
+- No pop-up, o anexo de mensagem aparece como botão, sem miniatura; Ajustes traz só o principal.
 - Sem botões de ação nas notificações: o KDE Connect não os publica no D-Bus.
 
 ## Como o projeto está montado
@@ -49,11 +37,13 @@ Atualizado em 2026-12-13, antes de reiniciar o PC. Leia isto primeiro ao retomar
 ```
 ícone + popup (extension/, GJS) ─┐
                                  ├─ D-Bus io.github.eltobsjr.Link ─ service/ ─┬─ kdeconnectd ══ app (android/)
-janela (app/, GTK4 + Adw) ───────┘                                            └─ adb/link-adb ─ adb, scrcpy
+janela (app/, GTK4 + Adw) ───────┘                                            ├─ adb/link-adb ─ adb, scrcpy
+                                                                              └─ remote/link-remote ═ app (tela do PC)
 ```
 
 - O serviço é a única fonte de estado: propriedades em JSON, sem polling.
 - `service/link_service/`: `kde.py` (D-Bus do KDE Connect), `phone.py` (SMS, contatos, arquivos, fotos, mídia), `adb.py` (pareamento, presença, diagnóstico), `desk.py` (espelhamento, ações, ajustes), `state.py`, `service.py`.
+- `extension/`: `extension.js` (indicador, abas, rascunhos), `tabs.js` (conteúdo de cada aba), `widgets.js` e `model.js` (testável sem GNOME).
 - `app/link_app/`: a janela; `model.py` é testável sem GTK.
 - `adb/`: pareamento, espelhamento e ações por adb, com testes em `tests/test_adb.py`.
 - `android/`: fork GPL do KDE Connect. O que é nosso está em `src/main/java/org/kde/kdeconnect/ui/eltob/`, mais tema, ícone, nome e identificador (`io.github.eltobsjr.link.phone`). Ver `android/LEIA-ME.md`.
@@ -63,9 +53,9 @@ janela (app/, GTK4 + Adw) ───────┘                              
 | Comando | Faz |
 |---|---|
 | `make check` | sintaxe e contraste |
-| `make test` | cerca de 70 s, D-Bus privado, KDE Connect e adb falsos |
+| `make test` | cerca de 70 s, D-Bus privado, KDE Connect e adb falsos; inclui a tela do PC |
 | `make apk` | compila o app do celular (usa os certificados do sistema, o JDK do SDKMAN vem sem) |
-| `./install.sh` | instala a parte do PC e copia o APK para o botão «Instalar no celular» |
+| `./install.sh` (depois, reiniciar o `eltob-linkd` ou a sessão) | instala a parte do PC e copia o APK para o botão «Instalar no celular» |
 | `tests/rig/rig.sh <pasta>` | capturas num GNOME Shell isolado; as do diagnóstico mostram o nome do Wi-Fi real, não publicar |
 
 Atualizar o app no celular: `make apk` e `adb install -r android/build/outputs/apk/release/*.apk`.

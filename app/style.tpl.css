@@ -53,3 +53,4 @@ button.link-btn.key { min-height: 36px; font-size: 15px; font-family: "JetBrains
 .link-thumb { border-radius: 12px; }
 .link switch:checked { background-color: {{blue}}; }
 .link switch:checked > slider { background-color: {{crust}}; }
+.link-app { padding: 12px 4px; }

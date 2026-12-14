@@ -1,4 +1,5 @@
 // Só no shell isolado: muda o KDE Connect falso e captura a barra e o popup em cada estado.
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
@@ -29,6 +30,44 @@ export default class Harness extends Extension {
 
     disable() {}
 
+    // cada aba do popup, uma conversa e a digitação (que precisa sobreviver ao redesenho)
+    async _popup(link, dir) {
+        const look = async name => {
+            await wait(1800);
+            await snap(`${dir}/popup-${name}.png`);
+            L('ok', `popup-${name}`, link.menu.box.width, link.menu.box.height);
+        };
+        link.menu.open(false);
+        for (const id of ['avisos', 'mensagens', 'ligar', 'fotos', 'arquivos', 'apps', 'tela', 'ajustes']) {
+            link.showTab(id);
+            await look(id);
+        }
+        link.showTab('mensagens');
+        link.openChat({thread: '7', number: null, name: 'Ana Souza'});
+        await look('conversa');
+        link.showTab('mensagens');
+        await wait(800);
+        const keyboard = Clutter.get_default_backend().get_default_seat()
+            .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        link._fields.get('search').grab_key_focus();
+        for (const char of 'ana') {
+            for (const state of [Clutter.KeyState.PRESSED, Clutter.KeyState.RELEASED]) {
+                keyboard.notify_keyval(GLib.get_monotonic_time(), Clutter.unicode_to_keysym(char.codePointAt(0)), state);
+                await wait(60);
+            }
+        }
+        await wait(500);
+        link.rebuild(true);
+        await wait(500);
+        const entry = link._fields.get('search');
+        L('digitado', JSON.stringify(entry.text), 'foco', global.stage.key_focus === entry.clutter_text,
+            'cursor', entry.clutter_text.cursor_position, 'aberto', link.menu.isOpen);
+        await look('digitando');
+        link.showTab('inicio');
+        link.menu.close(false);
+        await wait(400);
+    }
+
     async _run() {
         const dir = GLib.getenv('RIG_DIR');
         await wait(7000);
@@ -49,6 +88,7 @@ export default class Harness extends Extension {
             await wait(400);
         };
         await shot('conectado');
+        await this._popup(link, dir);
         set('charge', 'i', 12);
         await wait(800);
         await shot('bateria-baixa');

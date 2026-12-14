@@ -1,12 +1,11 @@
 """Fotos e Arquivos."""
-import threading
 from pathlib import Path
 
-from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
+from gi.repository import Gdk, Gio, Gtk
 
 from . import model
-from .pages import Page
-from .widgets import box, button, buttons, card, clear, label, row, two_lines
+from .pages import Page, columns
+from .widgets import box, button, buttons, card, grow, label, load_thumbnails, row, thumbnail, two_lines
 
 THUMB = 132
 
@@ -36,36 +35,13 @@ class Photos(Page):
                            max_children_per_line=6, min_children_per_line=3, homogeneous=True)
         missing = []
         for item in items:
-            picture = Gtk.Picture(content_fit=Gtk.ContentFit.COVER)
-            picture.set_size_request(THUMB, THUMB)
-            picture.set_overflow(Gtk.Overflow.HIDDEN)
-            picture.set_css_classes(['link-thumb'])
-            if self.cache.get(item['path']):
-                picture.set_paintable(self.cache[item['path']])
-            elif item['path'] not in self.cache:
-                missing.append((item['path'], picture))
+            picture = thumbnail(self.cache, item['path'], missing, THUMB)
             tile = Gtk.Button(child=picture, tooltip_text=Path(item['path']).name)
             tile.set_css_classes(['link-item'])
             tile.connect('clicked', lambda _b, p=item['path']: self.open(p))
             grid.append(tile)
         self.body.append(grid)
-        if missing:
-            threading.Thread(target=self.load, args=(missing,), daemon=True).start()
-
-    def load(self, missing):
-        for path, picture in missing:
-            try:
-                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, THUMB * 2, THUMB * 2, True)
-                texture = Gdk.Texture.new_for_pixbuf(pix.apply_embedded_orientation())
-            except GLib.Error:
-                texture = None
-
-            def show(path=path, picture=picture, texture=texture):
-                self.cache[path] = texture
-                if texture:
-                    picture.set_paintable(texture)
-                return False
-            GLib.idle_add(show)
+        load_thumbnails(self.cache, missing)
 
     def open(self, path):
         Gtk.FileLauncher(file=Gio.File.new_for_path(path)).launch(self.app, None, None)
@@ -95,14 +71,18 @@ class Files(Page):
                    label('Arraste arquivos até aqui', 'link-name', halign=Gtk.Align.CENTER),
                    buttons(button('Escolher arquivos', self.app.pick_files, 'primary')),
                    css='link-drop', halign=Gtk.Align.FILL)
+        zone.set_valign(Gtk.Align.FILL)
+        for child in (zone.get_first_child(), zone.get_last_child()):
+            child.set_vexpand(True)
+            child.set_valign(Gtk.Align.END if child is zone.get_first_child() else Gtk.Align.START)
+        grow(zone)
         send = card('Enviar', zone,
                     button('Abrir os arquivos do celular', lambda: self.app.client.call('Browse'), icon='folder-symbolic'))
         rows = []
         for item in (self.app.client.get('Files') or {}).get('received', []):
-            name = GLib.uri_unescape_string(item['url'].rstrip('/').rsplit('/', 1)[-1], None) or item['url']
-            rows.append(two_lines(name, model.when(item['at']),
+            rows.append(two_lines(model.file_name(item['url']), model.when(item['at']),
                                   button('Abrir', lambda u=item['url']: Gtk.UriLauncher(uri=u).launch(self.app, None, None))))
         received = card('Recebidos do celular',
                         *(rows or [label('No celular, use Compartilhar → KDE Connect. O arquivo vai para Downloads.',
                                          'link-meta', wrap=True)]))
-        self.body.append(row(send, received, homogeneous=True))
+        self.body.append(columns(send, received))

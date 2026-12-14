@@ -34,12 +34,7 @@ Fonte: `tokens.json` do Padrão Eltob e `~/.config/eltob-theme/apply.py`. Nenhum
 
 **Barra.** Na ilha de baixo, logo abaixo do WhatsApp e acima do ⋯ (`HANDLE_GROUP` da `eltob-sidebar`): ícone 18 e, embaixo, a bateria em `bar-value`. Cor só para estado.
 
-**Popup (340 px, anatomia padrão).**
-1. Cabeçalho: ícone 36, nome do celular, subtítulo e selo (Conectado, Sem adb, Offline).
-2. Cartão de status: bateria, sinal, rede.
-3. Cartão com as 3 últimas notificações.
-4. Atalhos: Tela, Enviar, Área de transferência, Encontrar.
-5. Rodapé: **Abrir janela** (primário) e Configurações.
+**Pop-up (340 px).** Cabeçalho, abas com as seções da janela e «Abrir janela». Como ficou em [INTERFACE.md](INTERFACE.md).
 
 **Janela.** O padrão atual só cobre barra e popups. Ela usa os mesmos tokens e ganha uma seção nova no design system:
 
@@ -112,6 +107,20 @@ Cada fase termina com `make check` e `make test` passando.
 - [ ] Suspender o PC, bloquear a tela e reiniciar.
 - [ ] Corrigir o que aparecer e conferir a paridade.
 - [x] Desinstalar o Celular Indicator, tirar as referências na barra, no `apply.py` e nos READMEs, e arquivar o repositório.
+
+### 9. Tela do PC no celular
+Detalhes em [TELA-DO-PC.md](TELA-DO-PC.md). Acrescentada em 2026-12-13, depois do plano original; é a primeira peça própria no canal com o celular (as demais usam KDE Connect e adb).
+- [x] Servidor no PC, ligado e desligado pelo serviço, só para o celular pareado.
+- [x] Tela no app, com gestos, teclado e escolha de monitor.
+- [x] Interruptor na janela e botão no pop-up.
+- [ ] Confirmar no aparelho.
+- **Pronto quando:** der para ver e controlar o PC pelo celular, com o toque no lugar certo nos três monitores.
+
+### 10. Pop-up completo e janela mais cheia
+Acrescentada em 2026-12-13. Detalhes em [INTERFACE.md](INTERFACE.md).
+- [x] Pop-up com as nove seções em abas, com campos que não perdem o texto.
+- [x] Janela sem meia página vazia.
+- [ ] Usar com o celular: responder, enviar mensagem, anexar, abrir apps pelo pop-up.
 
 ## Paridade com o Celular Indicator
 

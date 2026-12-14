@@ -5,6 +5,33 @@ const clock = at => {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
+export const TABS = [
+    ['inicio', 'Início', 'home'], ['avisos', 'Avisos', 'bell'], ['mensagens', 'Mensagens', 'mail'],
+    ['ligar', 'Ligar', 'call'], ['fotos', 'Fotos', 'image'], ['arquivos', 'Arquivos', 'folder'],
+    ['apps', 'Apps', 'apps'], ['tela', 'Tela', 'phone'], ['ajustes', 'Ajustes', 'set'],
+];
+
+// hora para hoje, dia/mês para o resto; vazio sem data (segundos)
+export function when(at, now = Date.now() / 1000) {
+    if (!at)
+        return '';
+    const d = new Date(at * 1000);
+    if (d.toDateString() === new Date(now * 1000).toDateString())
+        return clock(at);
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function matches(query, ...fields) {
+    const q = query.trim().toLocaleLowerCase();
+    return !q || fields.some(f => (f ?? '').toLocaleLowerCase().includes(q));
+}
+
+export function callText(call) {
+    const s = call.duration || 0;
+    const kind = call.kind ? call.kind.charAt(0).toUpperCase() + call.kind.slice(1) : '';
+    return [kind, s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : ''].filter(Boolean).join(' · ');
+}
+
 export function batteryState(battery, charging) {
     if (battery === null || battery === undefined || charging)
         return '';

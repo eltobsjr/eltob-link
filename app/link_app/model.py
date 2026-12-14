@@ -1,5 +1,6 @@
 """Textos da janela a partir do estado do serviço. Sem GTK: testável."""
 import time
+from urllib.parse import unquote
 
 NAV = [('inicio', 'Início', 'go-home-symbolic'), ('avisos', 'Avisos', 'preferences-system-notifications-symbolic'),
        ('mensagens', 'Mensagens', 'mail-unread-symbolic'), ('ligar', 'Ligar', 'call-start-symbolic'),
@@ -40,6 +41,11 @@ def signal(state):
     if dev.get('signal') is None:
         return '—', ''
     return str(dev['signal']), ' · '.join(filter(None, ['de 4', dev.get('network_type')]))
+
+
+def file_name(url):
+    """O nome de um arquivo recebido, a partir do endereço file://."""
+    return unquote(url.rstrip('/').rsplit('/', 1)[-1]) or url
 
 
 def pin(key):

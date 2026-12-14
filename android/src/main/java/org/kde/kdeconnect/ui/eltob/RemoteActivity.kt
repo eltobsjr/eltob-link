@@ -127,6 +127,7 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
     private lateinit var trackpad: LinearLayout
     private lateinit var video: SurfaceView
     private lateinit var keys: KeyCatcher
+    private lateinit var sound: TextView
     private lateinit var status: TextView
     private lateinit var screens: LinearLayout
     private lateinit var header: LinearLayout
@@ -274,6 +275,13 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
         }
     }
 
+    private fun toggleSound() {
+        val on = !prefs.getBoolean("remote_sound", false)
+        prefs.edit { putBoolean("remote_sound", on) }
+        paint(sound, on)
+        link?.sound(on)
+    }
+
     private fun pick(name: String) {
         prefs.edit { putString("remote_monitor", name) }
         event("monitor") { put("name", name) }
@@ -290,6 +298,12 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
             modes.addView(button, LinearLayout.LayoutParams(0, -2, 1f))
         }
         addView(modes, beside(weight = 1f))
+        sound = chip("Som") { toggleSound() }.apply {
+            contentDescription = "Ouvir o som do PC"
+            setPadding(dp(8), 0, dp(8), 0)
+        }
+        paint(sound, prefs.getBoolean("remote_sound", false))
+        addView(sound, beside())
         addView(chip("⌨") { toggleKeyboard() }.apply { contentDescription = "Teclado" }, beside(gap = 0))
     }
 
@@ -446,6 +460,7 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
         zoom = 1f
         status.visibility = View.GONE
         layoutVideo()
+        if (prefs.getBoolean("remote_sound", false)) link?.sound(true)
         // na primeira imagem, volta para a tela escolhida da última vez
         if (!restored) {
             restored = true

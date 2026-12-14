@@ -46,6 +46,8 @@ class RemoteLink(
     private var output: DataOutputStream? = null
     private var decoder: MediaCodec? = null
     private var drain: Thread? = null
+    private var player: RemoteSound? = null
+    @Volatile private var soundOn = false
     private val sender = Executors.newSingleThreadExecutor()
     private val reader = thread(name = "eltob-remote") { run() }
 
@@ -64,6 +66,12 @@ class RemoteLink(
                 Log.w(TAG, "envio", e)
             }
         }
+    }
+
+    /** Pede (ou dispensa) o som do PC. */
+    fun sound(on: Boolean) {
+        soundOn = on
+        send(JSONObject().put("t", "audio").put("on", on))
     }
 
     fun close() {
@@ -95,6 +103,7 @@ class RemoteLink(
                 when (kind) {
                     'C' -> configure(JSONObject(String(payload)))
                     'V' -> decode(payload)
+                    'A' -> play(payload)
                     'E' -> message = JSONObject(String(payload)).getString("text")
                 }
             }
@@ -103,6 +112,8 @@ class RemoteLink(
             if (output == null) message = "Não consegui abrir a tela. No PC, ligue o «Acesso pelo celular»."
         } finally {
             release()
+            player?.release()
+            player = null
             runCatching { socket?.close() }
             if (!closed) listener.onClosed(message)
         }
@@ -145,6 +156,17 @@ class RemoteLink(
         buffer.clear()
         buffer.put(payload, 1, payload.size - 1)
         codec.queueInputBuffer(index, 0, payload.size - 1, System.nanoTime() / 1000, 0)
+    }
+
+    /** Um pacote Opus. Se o som falhar, a tela continua. */
+    private fun play(packet: ByteArray) {
+        if (!soundOn) return
+        try {
+            (player ?: RemoteSound().also { player = it }).play(packet)
+        } catch (e: Exception) {
+            Log.w(TAG, "som", e)
+            soundOn = false
+        }
     }
 
     private fun release() {

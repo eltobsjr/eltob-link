@@ -325,6 +325,7 @@ function ajustes(ui) {
     const settings = ui.data('Settings') ?? {};
     const remote = ui.data('Remote') ?? {};
     const terminal = ui.data('Terminal') ?? {};
+    const gamepad = ui.data('Gamepad') ?? {};
     const flag = (key, title, detail) => item({title, detail, end: toggle(!!settings[key], on => ui.setting(key, on), title)});
     const adb = {online: 'Conectada', offline: 'Fora de alcance', never: 'Não pareada', unknown: 'Pareada'}[ui.state?.adb] ?? 'Sem resposta';
     return [
@@ -333,6 +334,9 @@ function ajustes(ui) {
         card('Terminal no celular', [item({title: 'Terminal pelo celular',
             detail: terminal.error || (terminal.client ? `${terminal.client} está com um terminal aberto` : 'Funciona com o PC bloqueado'),
             end: toggle(!!terminal.on, on => ui.setting('terminal_access', on), 'Terminal pelo celular')})]),
+        card('Celular como controle', [item({title: 'Controle de jogo',
+            detail: gamepad.error || (gamepad.client ? `${gamepad.client} é o controle agora` : 'Jogar neste PC'),
+            end: toggle(!!gamepad.on, on => ui.setting('gamepad_access', on), 'Controle de jogo')})]),
         card('Sincronização', [
             flag('auto_clipboard', 'Enviar o que eu copiar', 'PC → celular, sozinho'),
             flag('sync_dnd', 'Não perturbe junto com o PC', 'Usa a Depuração por Wi-Fi'),
@@ -356,5 +360,5 @@ export const PANES = {
     arquivos: {build: arquivos, keys: ['Files']},
     apps: {build: apps, keys: ['Desk', 'Mirror'], open: ui => adbReady(ui) && !ui.data('Desk')?.apps?.length && action(ui, 'apps')},
     tela: {build: tela, keys: ['Desk', 'Mirror']},
-    ajustes: {build: ajustes, keys: ['Settings', 'Remote', 'Terminal', 'State']},
+    ajustes: {build: ajustes, keys: ['Settings', 'Remote', 'Terminal', 'Gamepad', 'State']},
 };

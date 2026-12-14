@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.text.TextUtils
@@ -31,6 +32,8 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
@@ -45,6 +48,8 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 private const val DEVICE = "deviceId"
+private const val SECOND = "second"
+private const val EXTRA = "extra"          // o monitor que só existe no celular (remote/link-remote)
 
 private enum class Mode(val label: String) { TOUCH("Toque"), TRACKPAD("Trackpad"), MOUSE("Mouse") }
 
@@ -142,6 +147,10 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
     private var monitor = ""
     private var monitors = emptyList<Pair<String, String>>()
     private var restored = false
+    private var wantsExtra = false          // a segunda tela não fica salva: «Tela do PC» volta à tela de sempre
+    private var full = false
+    private var extraSize = 0 to 0
+    private lateinit var keyRow: View
     private var mode = Mode.TOUCH
 
     private var zoom = 1f
@@ -159,11 +168,46 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
         val saved = prefs.getString("remote_mode", null)
         mode = Mode.entries.firstOrNull { it.name == saved } ?: Mode.TOUCH
         build()
+        wantsExtra = intent.getBooleanExtra(SECOND, false)
+        if (wantsExtra) setFull(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         arrange()
+        // a segunda tela gira junto: o monitor é recriado no formato novo, depois do novo desenho
+        if (monitor == EXTRA) area.postDelayed({ if (monitor == EXTRA && areaSize() != extraSize) askExtra() }, 500)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() = back()
+
+    /** Em tela cheia, o primeiro «voltar» devolve os botões. */
+    private fun back() {
+        if (full) setFull(false) else finish()
+    }
+
+    private fun setFull(on: Boolean) {
+        full = on
+        val visibility = if (on) View.GONE else View.VISIBLE
+        header.visibility = visibility
+        keyRow.visibility = visibility
+        screens.visibility = if (on) View.GONE else View.VISIBLE
+        if (on) Toast.makeText(this, "Voltar mostra os botões", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun areaSize() = area.width to area.height
+
+    private fun askExtra() {
+        if (area.width <= 0 || area.height <= 0) {
+            area.post { if (link != null) askExtra() }
+            return
+        }
+        extraSize = areaSize()
+        event("monitor") { put("name", EXTRA).put("w", area.width).put("h", area.height) }
     }
 
     // ---- montagem
@@ -239,7 +283,8 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
         body.addView(area)
         body.addView(trackpad)
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(keyBar(), LinearLayout.LayoutParams(-1, -2))
+        keyRow = keyBar()
+        root.addView(keyRow, LinearLayout.LayoutParams(-1, -2))
 
         // fica fora do recorte da câmera e sobe junto com o teclado
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
@@ -264,11 +309,12 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    /** Uma opção por tela do PC e «Todas»; só aparece quando há mais de uma. */
+    /** Uma opção por tela do PC, «Todas» quando há mais de uma, e a segunda tela. */
     private fun showScreens() {
         screens.removeAllViews()
-        screens.visibility = if (monitors.size > 1) View.VISIBLE else View.GONE
-        (monitors + ("all" to "Todas")).forEach { (name, label) ->
+        screens.visibility = if (full) View.GONE else View.VISIBLE
+        val all = if (monitors.size > 1) listOf("all" to "Todas") else emptyList()
+        (monitors + all + (EXTRA to "2ª tela")).forEach { (name, label) ->
             val button = segment(label) { if (name != monitor) pick(name) }
             paint(button, name == monitor, Eltob.Mantle)
             screens.addView(button, LinearLayout.LayoutParams(0, -2, 1f))
@@ -283,8 +329,13 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
     }
 
     private fun pick(name: String) {
-        prefs.edit { putString("remote_monitor", name) }
-        event("monitor") { put("name", name) }
+        wantsExtra = name == EXTRA
+        if (wantsExtra) {
+            askExtra()
+        } else {
+            prefs.edit { putString("remote_monitor", name) }
+            event("monitor") { put("name", name) }
+        }
     }
 
     /** Fechar, os três modos e o teclado. */
@@ -304,6 +355,7 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
         }
         paint(sound, prefs.getBoolean("remote_sound", false))
         addView(sound, beside())
+        addView(chip("⛶") { setFull(true) }.apply { contentDescription = "Tela cheia" }, beside())
         addView(chip("⌨") { toggleKeyboard() }.apply { contentDescription = "Teclado" }, beside(gap = 0))
     }
 
@@ -465,7 +517,9 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
         if (!restored) {
             restored = true
             val saved = prefs.getString("remote_monitor", null)
-            if (saved != null && saved != monitor && monitors.size > 1 && (saved == "all" || monitors.any { it.first == saved })) {
+            if (wantsExtra) {
+                area.post { askExtra() }
+            } else if (saved != null && saved != monitor && monitors.size > 1 && (saved == "all" || monitors.any { it.first == saved })) {
                 pick(saved)
             }
         }
@@ -666,6 +720,7 @@ class RemoteActivity : Activity(), SurfaceHolder.Callback, RemoteLink.Listener {
     }
 
     companion object {
-        fun intent(context: Context, deviceId: String) = Intent(context, RemoteActivity::class.java).putExtra(DEVICE, deviceId)
+        fun intent(context: Context, deviceId: String, second: Boolean = false) =
+            Intent(context, RemoteActivity::class.java).putExtra(DEVICE, deviceId).putExtra(SECOND, second)
     }
 }

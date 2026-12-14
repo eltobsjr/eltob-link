@@ -88,6 +88,8 @@ fun HomeScreen(device: Device, activity: Activity, phoneBattery: Int?, onControl
         GroupTitle("Usar o PC")
         val tiles = listOfNotNull(
             Triple(R.drawable.ic_eltob_pc, "Tela do PC" to "Ver e controlar") { activity.startActivity(RemoteActivity.intent(activity, device.deviceId)) },
+            Triple(R.drawable.ic_eltob_screen, "Segunda tela" to "Mais um monitor") { activity.startActivity(RemoteActivity.intent(activity, device.deviceId, second = true)) },
+            Triple(R.drawable.ic_eltob_gamepad, "Controle de jogo" to "Jogar no PC") { activity.startActivity(GamepadActivity.intent(activity, device.deviceId)) },
             Triple(R.drawable.ic_eltob_terminal, "Terminal" to "Comandos no PC") { activity.startActivity(TerminalActivity.intent(activity, device.deviceId)) },
             device.loadedPlugins["MousePadPlugin"]?.let { Triple(R.drawable.ic_eltob_mouse, "Mouse e teclado" to "Controlar o PC", onControl) },
             device.loadedPlugins["FindRemoteDevicePlugin"]?.getUiMenuEntries()?.firstOrNull()?.let { e -> Triple(R.drawable.ic_eltob_bell, "Tocar o PC" to "Para achar o PC") { e.onClick(activity) } },

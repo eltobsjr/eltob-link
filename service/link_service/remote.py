@@ -1,4 +1,4 @@
-"""Acesso pelo celular: liga e desliga a Tela do PC (remote/link-remote) e o terminal (remote/link-terminal)."""
+"""Acesso pelo celular: liga e desliga a Tela do PC, o terminal e o controle de jogo (remote/link-*)."""
 import json
 import os
 from pathlib import Path
@@ -7,6 +7,7 @@ from gi.repository import Gio, GLib
 
 PROGRAM = Path(__file__).resolve().parents[2] / 'remote' / 'link-remote'
 TERMINAL = PROGRAM.with_name('link-terminal')
+GAMEPAD = PROGRAM.with_name('link-gamepad')
 
 
 class Remote:

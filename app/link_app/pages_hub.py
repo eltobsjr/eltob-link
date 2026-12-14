@@ -178,7 +178,7 @@ def tailscale_address():
 class ThisPc(Page):
     """O que o celular pode fazer neste PC, e as sessões de terminal dos dois lados."""
 
-    keys = ('State', 'Remote', 'Terminal')
+    keys = ('State', 'Remote', 'Terminal', 'Gamepad')
 
     def __init__(self, app):
         super().__init__(app)
@@ -256,7 +256,7 @@ class ThisPc(Page):
         seen = remote.get('error') or (f"{remote['client']} está vendo a tela agora" if remote.get('client') else
                                        'Ninguém vendo agora. O GNOME avisa enquanto ele vê.')
         screen = card('Tela do PC no celular',
-                      two_lines('Acesso pelo celular', 'Ver e controlar este PC',
+                      two_lines('Acesso pelo celular', 'Ver, controlar e usar de 2ª tela',
                                 self.toggle('remote_access', bool(remote.get('on')), 'Acesso pelo celular')),
                       label(seen, 'link-meta', wrap=True))
         used = access.get('error') or (f"{access['client']} está com um terminal aberto" if access.get('client') else
@@ -268,6 +268,13 @@ class ThisPc(Page):
                                self.toggle('terminal_access', bool(access.get('on')), 'Terminal pelo celular')),
                      label(used, 'link-meta', wrap=True),
                      two_lines('Todos os terminais', 'Os novos já abrem no tmux', every))
+        gamepad = self.app.client.get('Gamepad') or {}
+        playing = gamepad.get('error') or (f"{gamepad['client']} é o controle agora" if gamepad.get('client') else
+                                           'No app: «Controle de jogo». Aparece como um controle de Xbox.')
+        controller = card('Celular como controle',
+                          two_lines('Controle de jogo', 'Jogar neste PC',
+                                    self.toggle('gamepad_access', bool(gamepad.get('on')), 'Controle de jogo')),
+                          label(playing, 'link-meta', wrap=True))
         away = card('Fora de casa', two_lines('Tailscale', self.address,
                                               button('Copiar', self.copy_address, valign=Gtk.Align.CENTER)),
                     label('No app do celular, adicione este endereço em «Adicionar pelo IP».', 'link-meta', wrap=True)
@@ -289,7 +296,7 @@ class ThisPc(Page):
                                 button('Atualizar', self.load, icon='view-refresh-symbolic')),
                         meta=f'{len(self.sessions)} abertas' if len(self.sessions) != 1 else '1 aberta')
         self.body.set_vexpand(True)
-        self.body.append(columns(box(screen, shell, away), box(grow(sessions))))
+        self.body.append(columns(box(screen, controller, shell, away), box(grow(sessions))))
 
     def copy_address(self):
         self.app.get_clipboard().set(self.address)

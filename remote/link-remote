@@ -46,6 +46,7 @@ AUDIO_LIMIT = 15                # pacotes de som pendentes (300 ms); além disso
 UNSENT_LIMIT = 64 * 1024        # o que o kernel pode segurar sem enviar: o atraso fica na nossa fila
 SHELL = 'org.gnome.Mutter'
 ALL = 'all'                     # «monitor» que é o desktop inteiro
+VIRTUAL = 'extra'               # um monitor a mais, que só existe no celular (segunda tela)
 
 
 def emit(event, **data):
@@ -55,15 +56,19 @@ def emit(event, **data):
 class Capture:
     """Uma sessão do Mutter e o pipeline que codifica um monitor. Vive no laço principal."""
 
-    def __init__(self, bus, monitor, on_frame, on_ready, on_closed):
+    def __init__(self, bus, monitor, on_frame, on_ready, on_closed, size=None):
         self.bus, self.on_frame, self.on_closed = bus, on_frame, on_closed
         self.pipeline, self.subscriptions, self.closed, self.moved = None, [], False, False
         self.peak, self.rate = 0, 1.0
         self.monitors = monitors(bus)
         primary = next((m for m in self.monitors if m['primary']), self.monitors[0])
+        self.virtual = monitor == VIRTUAL and size is not None
         everything = monitor == ALL and len(self.monitors) > 1
         picked = next((m for m in self.monitors if m['name'] == monitor), primary)
-        if everything:          # a área que cobre as três, na posição em que estão no desktop
+        if self.virtual:
+            self.monitor, self.logical = VIRTUAL, size
+            pixels = size
+        elif everything:          # a área que cobre as três, na posição em que estão no desktop
             x, y, w, h = lib.bounding_box(self.monitors)
             scale = max(m['scale'] for m in self.monitors)
             self.monitor, self.logical = ALL, (w, h)
@@ -71,7 +76,7 @@ class Capture:
         else:
             self.monitor, self.logical = picked['name'], (picked['w'], picked['h'])
             pixels = (picked['width'], picked['height'])
-        self.width, self.height = lib.video_size(*pixels, MAX_WIDTH)
+        self.width, self.height = pixels if self.virtual else lib.video_size(*pixels, MAX_WIDTH)
         self.on_ready = on_ready
 
         self.session = self._call('RemoteDesktop', '/org/gnome/Mutter/RemoteDesktop', 'CreateSession')[0]
@@ -81,7 +86,10 @@ class Capture:
                                GLib.Variant('(a{sv})', ({'remote-desktop-session-id':
                                                          GLib.Variant('s', session_id)},)))[0]
         cursor = {'cursor-mode': GLib.Variant('u', 1)}      # o ponteiro vem desenhado no vídeo
-        if everything:
+        if self.virtual:        # o monitor nasce com o tamanho que o pipeline pedir
+            self.stream = self._call('ScreenCast', self.cast, 'Session.RecordVirtual',
+                                     GLib.Variant('(a{sv})', ({**cursor, 'is-platform': GLib.Variant('b', True)},)))[0]
+        elif everything:
             self.stream = self._call('ScreenCast', self.cast, 'Session.RecordArea',
                                      GLib.Variant('(iiiia{sv})', (x, y, w, h, cursor)))[0]
         else:
@@ -126,6 +134,8 @@ class Capture:
             try:
                 pipeline = Gst.parse_launch(
                     f'pipewiresrc path={node} do-timestamp=true keepalive-time=100 always-copy=true '
+                    + (f'! video/x-raw,width={self.width},height={self.height},max-framerate={fps}/1 '
+                       if self.virtual else '') +
                     f'! videorate drop-only=true max-rate={fps} '
                     '! videoconvert n-threads=4 ! videoscale n-threads=4 '
                     f'! video/x-raw,format={"I420" if factory == "openh264enc" else "NV12"},'
@@ -355,6 +365,7 @@ class Server:
     def __init__(self, bus, port):
         self.bus, self.client, self.capture, self.sound = bus, None, None, None
         self.monitor, self.changed, self.refresh = '', 0, 0
+        self.size = None          # o tamanho pedido para a segunda tela
         bus.signal_subscribe(None, f'{SHELL}.DisplayConfig', 'MonitorsChanged', '/org/gnome/Mutter/DisplayConfig',
                              None, Gio.DBusSignalFlags.NONE, self._monitors_changed)
         self.listener = socket.create_server(('', port), family=socket.AF_INET6, dualstack_ipv6=True)
@@ -408,7 +419,7 @@ class Server:
                              for m, label in zip(capture.monitors, names)]}).encode())
             emit('client', name=client.name)
         try:
-            self.capture = Capture(self.bus, monitor, client.frame, ready, self._closed)
+            self.capture = Capture(self.bus, monitor, client.frame, ready, self._closed, self.size)
         except (GLib.Error, StopIteration, IndexError) as error:
             print(error, file=sys.stderr)
             self._closed()
@@ -422,7 +433,8 @@ class Server:
 
     def _reload(self):
         self.refresh = 0
-        if self.client:
+        # a segunda tela muda a lista de monitores ao nascer: recriar aqui seria um laço sem fim
+        if self.client and not (self.capture and self.capture.virtual):
             self._capture(self.monitor)          # a que sumiu dá lugar à principal
         return GLib.SOURCE_REMOVE
 
@@ -466,7 +478,10 @@ class Server:
             try:
                 event = json.loads(payload)
                 if isinstance(event, dict) and event.get('t') == 'monitor':
-                    self._capture(str(event.get('name', '')))
+                    name = str(event.get('name', ''))
+                    if name == VIRTUAL:
+                        self.size = lib.virtual_size(event.get('w'), event.get('h'))
+                    self._capture(name)
                 elif isinstance(event, dict) and event.get('t') == 'audio':
                     self._set_sound(event.get('on') is True)
                 else:

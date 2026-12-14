@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""O celular pareado como controle de jogo deste PC (um controle de Xbox 360 virtual).
+
+Só existe enquanto o ajuste «Controle de jogo» está ligado (o serviço o inicia e o encerra). O
+controle aparece para os jogos quando o celular entra e some quando ele sai. Fala com o serviço por
+linhas JSON na saída; termina quando a entrada fecha.
+"""
+import json
+import os
+import socket
+import ssl
+import sys
+import threading
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gamepad_lib as pad  # noqa: E402
+import remote_lib as lib  # noqa: E402
+
+LOCK = threading.Lock()
+current = None              # a conexão que manda no controle: quem chega depois toma o lugar
+
+
+def emit(event, **data):
+    with LOCK:
+        print(json.dumps({'event': event, **data}), flush=True)
+
+
+class Uinput:
+    def __init__(self):
+        from evdev import AbsInfo, UInput
+        axes = [(code, AbsInfo(0, low, high, fuzz, flat, 0)) for code, (low, high, fuzz, flat) in pad.AXES.items()]
+        self.device = UInput({pad.EV_KEY: list(pad.KEYS.values()), pad.EV_ABS: axes}, **pad.DEVICE)
+
+    def write(self, events):
+        for event in events:
+            self.device.write(*event)
+        self.device.syn()
+
+    def close(self):
+        self.device.close()
+
+
+class Log:
+    """Nos testes: escreve os eventos num arquivo, sem criar um controle de verdade."""
+
+    def __init__(self, path):
+        self.file = open(path, 'a')
+
+    def write(self, events):
+        print(json.dumps(events), file=self.file, flush=True)
+
+    def close(self):
+        print('"fim"', file=self.file)
+        self.file.close()
+
+
+def device():
+    path = os.environ.get('LINK_GAMEPAD_LOG')
+    return Log(path) if path else Uinput()
+
+
+def play(sock, output):
+    """Aplica os estados que chegam; ao sair, solta tudo (botão preso é pior que botão solto)."""
+    reader, held = lib.Reader(4096), pad.neutral()
+    sock.settimeout(4)      # o app repete o estado a cada segundo: silêncio é queda
+    try:
+        while True:
+            data = sock.recv(4096)
+            if not data:
+                return
+            for kind, payload in reader.feed(data):
+                if kind != pad.STATE:
+                    continue
+                new = pad.state(payload)
+                events = pad.changes(held, new)
+                if events:
+                    output.write(events)
+                else:
+                    sock.sendall(lib.pack(pad.HELLO, b'{}'))     # parado: confirma que o PC está aqui
+                held = new
+    finally:
+        events = pad.changes(held, pad.neutral())
+        if events:
+            output.write(events)
+
+
+def connection(raw):
+    global current
+    try:
+        raw.settimeout(10)
+        raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        context, devices = lib.tls_context()
+        sock = context.wrap_socket(raw, server_side=True)
+        name = devices[sock.getpeercert(binary_form=True)]     # só certificado pareado
+    except (OSError, KeyError, ValueError) as error:
+        print(f'conexão recusada: {error}', file=sys.stderr)
+        raw.close()
+        return
+    with LOCK:
+        old, current = current, sock
+    if old:
+        try:
+            old.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+    output = None
+    try:
+        try:
+            output = device()
+        except (ImportError, OSError) as error:
+            print(f'uinput: {error}', file=sys.stderr)
+            sock.sendall(lib.pack(pad.ERROR, json.dumps(
+                {'text': 'O PC não conseguiu criar o controle (falta python3-evdev ou acesso ao uinput).'}).encode()))
+            return
+        sock.sendall(lib.pack(pad.HELLO, b'{}'))
+        emit('client', name=name)
+        play(sock, output)
+    except (OSError, ValueError) as error:
+        print(error, file=sys.stderr)
+    finally:
+        if output:
+            output.close()
+        sock.close()
+        with LOCK:
+            last = current is sock
+            if last:
+                current = None
+        if last:
+            emit('gone')
+
+
+def accept(listener):
+    while True:
+        raw, _address = listener.accept()
+        threading.Thread(target=connection, args=(raw,), daemon=True).start()
+
+
+def main():
+    port = int(os.environ.get('LINK_GAMEPAD_PORT') or pad.PORT)
+    try:
+        listener = socket.create_server(('', port), family=socket.AF_INET6, dualstack_ipv6=True)
+    except OSError as error:
+        emit('error', text=f'Não consegui abrir a porta {port}: {error.strerror}')
+        return 1
+    emit('listening', port=listener.getsockname()[1])
+    threading.Thread(target=accept, args=(listener,), daemon=True).start()
+    while os.read(0, 4096):      # o serviço morreu ou desligou o acesso
+        pass
+    return 0                     # ao sair, o kernel remove o controle
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -33,6 +33,8 @@ Os dois precisam estar pareados no KDE Connect e se enxergar pela rede. Não há
 
 Com mais de um monitor aparece uma barra com um botão por tela e **Todas**, que mostra o desktop inteiro na disposição real. Os nomes vêm do PC («Notebook» para a tela embutida; nas outras, marca e tamanho, como «LG 23"») e a lista se atualiza se um monitor for ligado ou desligado durante o uso. O app lembra a escolha.
 
+O botão **2ª tela** cria um monitor a mais só para o celular: ver [CONTROLE-E-SEGUNDA-TELA.md](CONTROLE-E-SEGUNDA-TELA.md).
+
 ### Barras
 
 Em cima: fechar, os três modos, **Som** (o que toca no PC passa a tocar também no celular; vem desligado e o app lembra) e o teclado (⌨ abre o teclado do celular). Embaixo: Ctrl, Alt, Shift (valem para a próxima tecla ou clique), Super, Esc, Tab e setas.

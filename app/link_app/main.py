@@ -120,7 +120,7 @@ class Window(Adw.ApplicationWindow):
         """O celular, sempre à vista, e os números do menu."""
         state = self.state
         client = self.client
-        used = sum(bool((client.get(k) or {}).get('client')) for k in ('Remote', 'Terminal'))
+        used = sum(bool((client.get(k) or {}).get('client')) for k in ('Remote', 'Terminal', 'Gamepad'))
         for name, value in (('conversas', (state or {}).get('notification_count', 0)), ('pc', used)):
             self.counts[name].set_label(str(value))
             self.counts[name].set_visible(bool(value))

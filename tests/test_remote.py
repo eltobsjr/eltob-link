@@ -29,6 +29,16 @@ def make_cert(folder, name):
     return cert, key
 
 
+class VirtualScreenTest(unittest.TestCase):
+    def test_size_follows_the_phone(self):
+        self.assertEqual(lib.virtual_size(2340, 1080), (1440, 664))
+        self.assertEqual(lib.virtual_size(1080, 2340), (664, 1440))
+        self.assertEqual(lib.virtual_size(800, 100), (800, 480))
+        for bad in ((0, 1), ('1', 2), (None, None), (1, 100000)):
+            with self.assertRaises(ValueError):
+                lib.virtual_size(*bad)
+
+
 class InputTest(unittest.TestCase):
     def calls(self, **event):
         return lib.actions(json.dumps(event), 1920, 1080)

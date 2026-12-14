@@ -42,6 +42,7 @@ O pop-up tem as nove seções da janela, em abas: dá para responder aviso, mand
 - **Controle do PC** pelo celular: touchpad, teclado e mídia.
 - **Tela do PC no celular** (experimental, só GNOME): ver, ouvir e controlar o PC, com o mesmo pareamento. Desligado de fábrica. Veja [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
 - **Terminal no celular**: os terminais do PC (sessões do `tmux`) no app, com digital ou PIN. Desligado de fábrica. Veja [docs/TERMINAL.md](docs/TERMINAL.md).
+- **Segunda tela e controle de jogo**: o celular vira mais um monitor do GNOME, ou um controle de Xbox 360 para os jogos do PC. Veja [docs/CONTROLE-E-SEGUNDA-TELA.md](docs/CONTROLE-E-SEGUNDA-TELA.md).
 - **Área de transferência**, fazer o celular (ou o PC) tocar, bateria e sinal.
 - **Depuração por Wi-Fi que se religa sozinha** quando o celular troca de rede.
 
@@ -120,7 +121,7 @@ Na janela, em **Este PC**, ligue **Acesso pelo celular**; no app, toque em **Tel
 extension/  ícone e pop-up (GNOME Shell)      service/  serviço D-Bus
 app/        janela (GTK4 + libadwaita)        adb/      pareamento, tela e ações
 android/    app do celular                    tests/    testes e capturas
-remote/     tela do PC e terminal no celular   scripts/  cores e instalação
+remote/     tela, terminal e controle no celular   scripts/  cores e instalação
 ```
 
 Para contribuir, leia [CONTRIBUTING.md](CONTRIBUTING.md). Falha de segurança: [SECURITY.md](SECURITY.md).

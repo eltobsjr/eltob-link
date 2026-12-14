@@ -118,6 +118,15 @@ def video_size(width, height, max_width):
     return int(width * scale) // 2 * 2, int(height * scale) // 2 * 2
 
 
+def virtual_size(width, height, max_side=1440):
+    """O tamanho do monitor virtual, na proporção do celular. Lados pares, entre 480 e max_side."""
+    for value in (width, height):
+        if isinstance(value, bool) or not isinstance(value, int) or not 0 < value <= 10000:
+            raise ValueError('tamanho de tela inválido')
+    scale = min(1.0, max_side / max(width, height))
+    return tuple(max(480, round(v * scale)) // 2 * 2 for v in (width, height))
+
+
 def bounding_box(monitors):
     """O retângulo (x, y, largura, altura), em coordenadas do desktop, que cobre todas as telas."""
     left = min(m['x'] for m in monitors)

@@ -23,8 +23,8 @@ import collections
 import ctypes
 import io
 import json
-import queue
 import os
+import queue
 import random
 import shutil
 import signal
@@ -130,7 +130,7 @@ def emit(obj):
         if not RT.stopping:
             RT.stopping = True
             RT.stop_at = time.monotonic()
-            raise Stopped("pipe")
+            raise Stopped("pipe") from None
 
 
 def emit_state(state, text="", **extra):

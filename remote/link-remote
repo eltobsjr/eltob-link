@@ -23,9 +23,8 @@ import gi
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 gi.require_version('Gst', '1.0')
 gi.require_version('GLibUnix', '2.0')
-from gi.repository import Gio, GLib, GLibUnix, Gst  # noqa: E402
-
 import remote_lib as lib  # noqa: E402
+from gi.repository import Gio, GLib, GLibUnix, Gst  # noqa: E402
 
 MAX_WIDTH = int(os.environ.get('LINK_REMOTE_MAX_WIDTH') or 1920)
 # do melhor para o mais disponível: NVIDIA, Intel/AMD, software (já vem no Fedora)
@@ -75,7 +74,7 @@ class Capture:
         self.width, self.height = lib.video_size(*pixels, MAX_WIDTH)
         self.on_ready = on_ready
 
-        self.session = self._call('RemoteDesktop', f'/org/gnome/Mutter/RemoteDesktop', 'CreateSession')[0]
+        self.session = self._call('RemoteDesktop', '/org/gnome/Mutter/RemoteDesktop', 'CreateSession')[0]
         session_id = self._call('RemoteDesktop', self.session, 'org.freedesktop.DBus.Properties.Get',
                                 GLib.Variant('(ss)', (f'{SHELL}.RemoteDesktop.Session', 'SessionId')))[0]
         self.cast = self._call('ScreenCast', '/org/gnome/Mutter/ScreenCast', 'CreateSession',

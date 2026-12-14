@@ -3,7 +3,7 @@ from gi.repository import Gio, GLib, Gtk
 
 from . import model
 from .pages import Page
-from .widgets import box, button, buttons, card, clear, clickable, face, grow, label, row, two_lines
+from .widgets import box, button, buttons, card, clear, clickable, face, label, row, two_lines
 
 
 def entry(placeholder, activate=None, **props):

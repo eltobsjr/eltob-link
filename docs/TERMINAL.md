@@ -4,13 +4,23 @@ Abrir os terminais do PC pelo app do Eltob Link. As sessões são do `tmux`.
 
 ## Como usar
 
-1. **No PC:** janela → Ajustes → «Terminal pelo celular» (ou pop-up, aba Ajustes). Vem desligado e fica como você deixar.
+1. **No PC:** janela → Este PC → «Terminal pelo celular» (ou pop-up, aba Ajustes). Vem desligado e fica como você deixar.
 2. **No celular:** botão «Terminal» no Início. Pede a digital ou o PIN, e de novo depois de um minuto fora do app.
 3. Escolha uma sessão ou toque em «Nova sessão».
 
-Fechar o app, perder o sinal ou desligar o ajuste não encerra nada. Só «Encerrar» (ou `exit`) mata a sessão.
+## A sessão é persistente
 
-- **Continuar no PC:** `tmux attach -t celular-1`.
+Fechar o app, bloquear o celular, perder o sinal ou desligar o ajuste não encerra nada: o que estava rodando continua no PC. É de propósito, porque a conexão do celular cai o tempo todo e um comando demorado morreria no meio.
+
+A sessão acaba com `exit`, com «Encerrar», ao reiniciar o PC ou ao sair da sessão do GNOME (o `tmux` roda num escopo do usuário).
+
+## Ver no PC
+
+- **Pela janela:** Este PC → «Sessões de terminal» → «Abrir aqui». Abre no terminal do sistema, separado; a janela não tem terminal embutido.
+- **Pelo terminal:** `tmux attach -t celular-1`.
+
+É a mesma sessão nos dois: o que se digita num lado aparece no outro, e o tamanho pode se ajustar a quem está digitando.
+
 - **Levar para o celular:** só aparece o que está no `tmux`. Comece com `tmux new -s nome`; um terminal aberto sem ele não dá para alcançar.
 - **Barra:** Esc, Tab, Ctrl e Alt (valem para a próxima tecla), setas, `|` `/` `-` e Colar. Tocar no terminal abre o teclado; pinça muda o tamanho da letra; segurar seleciona e copia.
 - **Rolagem:** arrastar com o dedo funciona nas sessões criadas pelo celular (`mouse on` só nelas). Nas do PC, ligue `set -g mouse on` no seu `~/.tmux.conf` se quiser.

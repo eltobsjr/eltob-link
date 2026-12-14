@@ -6,8 +6,23 @@ from contextlib import contextmanager
 from gi.repository import GLib, Gtk
 
 from . import model
-from .widgets import (avatar, badge, box, button, buttons, card, clear, clickable, face, grow, label,
-                      load_thumbnails, row, steps, thumbnail, two_lines)
+from .widgets import (
+    badge,
+    box,
+    button,
+    buttons,
+    card,
+    clear,
+    clickable,
+    face,
+    grow,
+    label,
+    load_thumbnails,
+    row,
+    steps,
+    thumbnail,
+    two_lines,
+)
 
 LEVELS = {'ok': 'ok', 'warn': 'warn', 'error': 'crit'}
 

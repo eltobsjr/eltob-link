@@ -4,6 +4,11 @@ Atualizado em 2026-12-13. Leia isto primeiro ao retomar; o plano por fases está
 
 ## Onde paramos
 
+Em 2026-12-14, instalado no PC e no celular, **sem commit e sem confirmação em uso**:
+
+- **Som do PC no celular** (botão «Som» na Tela do PC) e **bitrate adaptativo** ([TELA-DO-PC.md](TELA-DO-PC.md)). Ideias tiradas do [TailRemote](https://github.com/LewisOrton/tailremote); HEVC e ponteiro local ficaram de fora (sem codificador e sem a posição do ponteiro).
+- **Espelhar aqui** na aba Tela ([INTERFACE.md](INTERFACE.md)). Só aparece depois de sair e entrar na sessão. Testado só no rig, com uma janela de mentira no lugar do `scrcpy`.
+
 Feito depois do que está abaixo, com commit no ramo `terminal-e-janela-nova` (sem push), instalado no PC e no celular e sem confirmação em uso:
 
 - **Terminal no celular** ([TERMINAL.md](TERMINAL.md)): sessões do `tmux`, digital ou PIN, funciona com o PC bloqueado. Desligado de fábrica.
@@ -22,11 +27,18 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 Última verificação (2026-12-13): `make check` ok, `make test` 118 testes Python e 9 de Node ok, `make apk` ok, capturas do rig sem erro.
 
+## Preparação para divulgar (2026-12-14)
+
+Feito: `ruff` + `.editorconfig`, `make lint`, CI em `.github/workflows/ci.yml` (roda num Fedora 44; conferido no podman, ainda não no GitHub), `CONTRIBUTING.md`, `SECURITY.md`, `android/README.md` próprio.
+
+Falta decidir: apagar `android/fastlane`, `android/.gitlab*` (são do KDE); dividir `adb/link-adb` (1200 linhas); interface só em português; ligar o aviso privado de falhas no GitHub.
+
 ## Próximos passos
 
-1. Sair da sessão e entrar de novo; usar cada aba do pop-up com o celular.
-2. No celular, abrir «Tela do PC» e percorrer a lista «Testes» de [TELA-DO-PC.md](TELA-DO-PC.md).
-3. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
+1. Depois de reiniciar o PC: **ligar «Terminal pelo celular»** (janela → Este PC). Ainda está desligado: o serviço que rodava antes era anterior à instalação. Depois, a lista «A confirmar» de [TERMINAL.md](TERMINAL.md).
+2. Usar cada aba do pop-up e a janela nova com o celular.
+3. No celular, abrir «Tela do PC» e percorrer a lista «Testes» de [TELA-DO-PC.md](TELA-DO-PC.md).
+4. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
 
 ## Diferenças para o desenho e lacunas
 
@@ -55,7 +67,7 @@ janela (app/, GTK4 + Adw) ───────┘                              
 - `extension/`: `extension.js` (indicador, abas, rascunhos), `tabs.js` (conteúdo de cada aba), `widgets.js` e `model.js` (testável sem GNOME).
 - `app/link_app/`: a janela; `model.py` é testável sem GTK.
 - `adb/`: pareamento, espelhamento e ações por adb, com testes em `tests/test_adb.py`.
-- `android/`: fork GPL do KDE Connect. O que é nosso está em `src/main/java/org/kde/kdeconnect/ui/eltob/`, mais tema, ícone, nome e identificador (`io.github.eltobsjr.link.phone`). Ver `android/LEIA-ME.md`.
+- `android/`: fork GPL do KDE Connect. O que é nosso está em `src/main/java/org/kde/kdeconnect/ui/eltob/`, mais tema, ícone, nome e identificador (`io.github.eltobsjr.link.phone`). Ver `android/README.md`.
 
 ## Comandos
 

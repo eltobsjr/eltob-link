@@ -52,7 +52,7 @@ if [ -z "${ELTOB_LINK_NO_APK:-}" ] && [ -n "$APK" ]; then
     install -m 644 "$APK" "$DEST/helper.apk"
 fi
 
-# QR code: um venv só com o segno (como no Celular Indicator)
+# QR code: um venv só com o segno
 if [ -z "${ELTOB_LINK_NO_VENV:-}" ] && [ ! -x "$DEST/venv/bin/python" ]; then
     /usr/bin/python3 -m venv "$DEST/venv" && "$DEST/venv/bin/pip" install -q --disable-pip-version-check segno ||
         echo "AVISO: sem o segno o pareamento por QR não funciona (o código de 6 dígitos funciona)"

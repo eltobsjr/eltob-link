@@ -1,6 +1,6 @@
-.PHONY: all check test apk install uninstall
+.PHONY: all check lint test apk install uninstall
 
-all: check test
+all: check lint test
 
 check:
 	@python3 -c "import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" service/eltob-linkd service/link_service/*.py app/eltob-link app/link_app/*.py adb/link-adb adb/adb_lib.py remote/link-remote remote/remote_lib.py remote/link-terminal remote/terminal_lib.py tests/*.py scripts/eltob-setup.py
@@ -8,6 +8,10 @@ check:
 	@d=$$(mktemp -d); for f in extension/*.js tests/rig/harness/*.js; do cp $$f $$d/x.mjs && node --check $$d/x.mjs || { rm -rf $$d; exit 1; }; done; rm -rf $$d
 	@python3 scripts/eltob-setup.py contrast
 	@echo "check ok"
+
+# precisa do ruff (pip install ruff, ou dnf install ruff); configuração em pyproject.toml
+lint:
+	@ruff check .
 
 # KDE Connect falso num barramento D-Bus privado: não toca no celular nem na sessão
 test:

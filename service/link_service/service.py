@@ -13,7 +13,7 @@ from .adb import AdbChannel
 from .desk import Desk
 from .kde import KdeConnect, Unavailable
 from .phone import Phone
-from .remote import Remote
+from .remote import TERMINAL, Remote
 
 PAIRING_METHODS = {'RequestPair': 'requestPairing', 'AcceptPair': 'acceptPairing',
                    'CancelPair': 'cancelPairing', 'Unpair': 'unpair'}
@@ -21,7 +21,8 @@ PAIRING_METHODS = {'RequestPair': 'requestPairing', 'AcceptPair': 'acceptPairing
 PROPERTIES = {'State': None, 'Pairing': None, 'Diagnosis': None, 'Notifications': [], 'Conversations': [],
               'Messages': {'thread': '', 'items': []}, 'Contacts': [], 'Media': {}, 'Mirror': [],
               'Files': {'received': [], 'photos': {'loading': False, 'items': [], 'error': ''}},
-              'Desk': {}, 'Settings': {}, 'Remote': {'on': False, 'client': '', 'error': ''}}
+              'Desk': {}, 'Settings': {}, 'Remote': {'on': False, 'client': '', 'error': ''},
+              'Terminal': {'on': False, 'client': '', 'error': ''}}
 # métodos novos: nome -> assinatura dos argumentos
 METHODS = {'Dismiss': 's', 'Reply': 'ss', 'LoadConversations': '', 'OpenConversation': 's',
            'SendMessage': 'ssas', 'NewMessage': 'ss', 'OpenAttachment': 'ss', 'LoadContacts': '',
@@ -71,6 +72,8 @@ class Service:
         self.desk.start()
         self.remote = Remote(self.publish)
         self.remote.enable(self.desk.settings['remote_access'])
+        self.terminal = Remote(self.publish, 'Terminal', TERMINAL, 'LINK_TERMINAL', 'O terminal pelo celular parou sozinho')
+        self.terminal.enable(self.desk.settings['terminal_access'])
         register = getattr(bus, 'register_object_with_closures2', bus.register_object)
         self.reg = register(OBJECT_PATH, Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0],
                                        self._method, self._get, None)
@@ -208,6 +211,8 @@ class Service:
                 self.desk.set(args[0], json.loads(args[1]))
                 if args[0] == 'remote_access':
                     self.remote.enable(self.desk.settings['remote_access'])
+                elif args[0] == 'terminal_access':
+                    self.terminal.enable(self.desk.settings['terminal_access'])
             elif method == 'LoadContacts' and self.phone.device:
                 self.phone.load_contacts()
             else:
@@ -271,6 +276,7 @@ class Service:
         self.adb.close()
         self.desk.close()
         self.remote.close()
+        self.terminal.close()
         self.phone.close()
         self.bus.unregister_object(self.reg)
 

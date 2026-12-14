@@ -89,7 +89,7 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setActionBarText(getString(R.string.pairing_title))
+        setActionBarText("Eltob Link")
 
         activity?.addMenuProvider(menuProvider, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
@@ -151,7 +151,8 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
                                 localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
                             }
                         },
-                        onRefresh = { viewModel.onRefresh() }
+                        onRefresh = { viewModel.onRefresh() },
+                        onAddByIp = { startActivity(Intent(activity, CustomDevicesActivity::class.java)) },
                     )
                 }
             }

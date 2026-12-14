@@ -29,7 +29,7 @@ test('offline esconde os números antigos', () => {
 test('sem serviço e sem celular não quebram', () => {
     assert.equal(view(null).status, 'unknown');
     assert.equal(view(state('no_device', {device: null})).name, 'Celular');
-    assert.equal(view(state('no_daemon', {device: null})).subtitle, 'KDE Connect parado');
+    assert.equal(view(state('no_daemon', {device: null})).subtitle, 'Eltob Link parado');
 });
 
 test('notificação sem título usa o nome do app', () => {

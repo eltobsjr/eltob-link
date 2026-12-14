@@ -253,15 +253,15 @@ class LinkIndicator extends PanelMenu.Button {
     _buildAway(v) {
         if (v.status === 'no_device') {
             this._body.add_child(card('Como começar', [
-                paragraph('1. Instale o KDE Connect no celular.'),
+                paragraph('1. Instale o Eltob Link no celular.'),
                 paragraph('2. Conecte os dois na mesma rede.'),
                 paragraph('3. Confira o código nos dois e aceite.'),
             ]));
             this._foot.add_child(row(button('Parear celular', '', () => this.openWindow('pareamento'), 'primary')));
         } else {
             this._body.add_child(card('Não encontrado', [paragraph(v.status === 'offline'
-                ? 'Confira se o celular está na mesma rede e com o KDE Connect aberto.'
-                : 'Não consegui falar com o KDE Connect neste PC.')]));
+                ? 'Confira se o celular está na mesma rede e com o Eltob Link aberto.'
+                : 'Não consegui falar com o serviço de conexão neste PC.')]));
             this._foot.add_child(row(button('Procurar de novo', 'refresh', () => this._call('Refresh', null), 'primary')));
         }
     }

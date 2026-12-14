@@ -8,3 +8,7 @@ O que é nosso: `src/main/java/org/kde/kdeconnect/ui/eltob/` (inclui a tela do P
 Compilar, da raiz do repositório: `make apk`. A chave fica em `~/.local/share/eltob-link-dev/` (fora do repositório).
 
 O histórico do KDE usado para trazer atualizações está em `~/.local/share/eltob-link-dev/kdeconnect-upstream.git`.
+
+## Código de terceiros
+
+`src/main/java/com/termux/`: `terminal-emulator` e `terminal-view` do [Termux](https://github.com/termux/termux-app) v0.118.3, Apache 2.0 (`LICENSES/Apache-2.0.txt`). Mudanças: `TerminalSession` troca bytes pela rede em vez de abrir um processo, `JNI.java` saiu e o `R` é o do app.

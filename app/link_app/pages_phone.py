@@ -71,6 +71,7 @@ class Messages(Page):
         super().__init__(app)
         self.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
         self.thread = None
+        self.show_all = False
         self.files = []
         self.search = entry('Procurar ou digitar um número', self.start_new)
         self.search.connect('changed', lambda *_: self.fill_list())
@@ -94,6 +95,12 @@ class Messages(Page):
 
     def opened(self):
         self.app.client.call('LoadConversations')
+        if self.show_all and model.adb_ready(self.app.state):
+            self.app.client.call('Action', '(sas)', 'calllog', [])
+
+    def signature(self):
+        keys = self.keys + (('Notifications', 'Desk') if self.show_all else ())
+        return tuple(self.app.client.raw(k) for k in keys)
 
     def update(self):
         self.resume()
@@ -113,6 +120,9 @@ class Messages(Page):
     def fill_list(self):
         clear(self.list)
         query = self.search.get_text()
+        if self.show_all:
+            self.fill_all(query)
+            return
         items = [c for c in self.app.client.get('Conversations') or []
                  if model.matches(query, c['name'], c['number'], c['last'])]
         for c in items:
@@ -129,6 +139,27 @@ class Messages(Page):
         if not self.list.get_first_child():
             self.list.append(label('Nenhuma conversa ainda. No app do celular, permita o acesso a SMS.'
                                    if not query else 'Aperte Enter para escrever a este número.', 'link-meta', wrap=True))
+
+    def fill_all(self, query):
+        client = self.app.client
+        for at, kind, item in model.recent(client.get('Conversations') or [], client.get('Notifications') or [],
+                                           (client.get('Desk') or {}).get('calls', [])):
+            if kind == 'sms':
+                name, detail, photo = item['name'], f"SMS · {item['last']}", item['photo']
+                action, marked = (lambda c=item: self.open(c['thread'], c['name'])), item['thread'] == self.thread
+            elif kind == 'aviso':
+                name, photo, marked = item['title'] or item['app'], item['icon'], False
+                detail = f"Aviso · {item['text']}"
+                action = lambda: self.app.show_page('avisos')
+            else:
+                name, photo, marked = item['name'] or item['number'] or 'Sem número', '', False
+                detail = f'Ligação · {model.call_text(item)}'
+                action = lambda c=item: self.app.dial(c['number'])
+            if model.matches(query, name, detail):
+                child = two_lines(name, detail, label(model.when(at), 'link-meta'), face(name, photo))
+                self.list.append(clickable(child, action, 'link-item on' if marked else 'link-item'))
+        if not self.list.get_first_child():
+            self.list.append(label('Nada por aqui.', 'link-meta'))
 
     def open(self, thread, name):
         self.thread, self.number = thread, None

@@ -4,6 +4,14 @@ Atualizado em 2026-12-13. Leia isto primeiro ao retomar; o plano por fases está
 
 ## Onde paramos
 
+Feito depois do que está abaixo, com commit no ramo `terminal-e-janela-nova` (sem push), instalado no PC e no celular e sem confirmação em uso:
+
+- **Terminal no celular** ([TERMINAL.md](TERMINAL.md)): sessões do `tmux`, digital ou PIN, funciona com o PC bloqueado. Desligado de fábrica.
+- **Nome:** textos do PC falam «Eltob Link»; os atalhos do KDE Connect somem do menu (o `install.sh` cria cópias em `~/.local/share/applications`, o `make uninstall` apaga).
+- **Janela nova** ([INTERFACE.md](INTERFACE.md)): celular na lateral, Conversas, Arquivos e fotos, Celular e Este PC. Desenho: https://claude.ai/artifact/EiLA8WVx9TpX4wMm2APxv8. Feche a janela antiga antes de abrir.
+- **App do celular:** Início separado por assunto, tela de procurar o PC redesenhada e botões que não quebram mais em duas linhas.
+- **Tailscale:** IP do PC adicionado no app; falta testar fora do Wi-Fi de casa.
+
 Três coisas novas, todas com commit e instaladas no PC e no celular (SM-A366E), **ainda sem confirmação em uso**:
 
 - **Tela do PC no celular** ([TELA-DO-PC.md](TELA-DO-PC.md)), com o acesso ligado. Três modos (Toque, Trackpad, Mouse) e escolha de tela ou todas.
@@ -12,7 +20,7 @@ Três coisas novas, todas com commit e instaladas no PC e no celular (SM-A366E),
 
 O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral, sem conferência item por item. O Celular Indicator foi removido. O repositório é público: https://github.com/eltobsjr/eltob-link.
 
-Última verificação (2026-12-13): `make check` ok, `make test` 113 testes Python e 9 de Node ok, `make apk` ok, capturas do rig sem erro.
+Última verificação (2026-12-13): `make check` ok, `make test` 118 testes Python e 9 de Node ok, `make apk` ok, capturas do rig sem erro.
 
 ## Próximos passos
 
@@ -22,7 +30,8 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 ## Diferenças para o desenho e lacunas
 
-- A tela de procurar o PC é a original do KDE, só com as cores e o nome.
+- No pop-up, a barra de rolagem passa por cima da borda dos cartões (visto nas capturas).
+- Na janela, «Ponto de acesso» só abre a tela dele no celular (sem interruptor), e a tela do celular não tem prévia ao vivo.
 - Não há a lista «Enviados hoje»: o KDE Connect não guarda histórico.
 - O espelhamento não se reabre sozinho depois que o celular cai ou o PC suspende.
 - A pasta das capturas (`capture_dir`) não tem campo na janela.

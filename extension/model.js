@@ -45,7 +45,7 @@ function subtitle(status, state) {
     case 'no_adb': return 'Sem Depuração por Wi-Fi';
     case 'offline': return state.last_seen?.at ? `Visto por último às ${clock(state.last_seen.at)}` : 'Fora de alcance';
     case 'no_device': return 'Nenhum pareado';
-    case 'no_daemon': return 'KDE Connect parado';
+    case 'no_daemon': return 'Eltob Link parado';
     default: return 'Serviço parado';
     }
 }

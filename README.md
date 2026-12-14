@@ -39,6 +39,7 @@ O pop-up tem as nove seções da janela, em abas: dá para responder aviso, mand
 - **Tela espelhada** e apps do celular em janela (via [scrcpy](https://github.com/Genymobile/scrcpy)).
 - **Controle do PC** pelo celular: touchpad, teclado e mídia.
 - **Tela do PC no celular** (experimental, só GNOME): ver e controlar o PC, com o mesmo pareamento. Desligado de fábrica. Veja [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
+- **Terminal no celular**: os terminais do PC (sessões do `tmux`) no app, com digital ou PIN. Desligado de fábrica. Veja [docs/TERMINAL.md](docs/TERMINAL.md).
 - **Área de transferência**, fazer o celular (ou o PC) tocar, bateria e sinal.
 - **Depuração por Wi-Fi que se religa sozinha** quando o celular troca de rede.
 

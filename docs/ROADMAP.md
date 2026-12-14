@@ -1,6 +1,8 @@
 # Roadmap: o substituto do Celular Indicator
 
-Nome provisório: **Eltob Link** (`link@eltobsjr.gmail.com`, repositório `~/dev/linux/eltob-link`).
+Nome provisório: **Eltob Link** (`link@eltobsjr.github.io`, repositório `~/dev/linux/eltob-link`).
+**Registro histórico:** plano inicial, não acompanha o que o projeto é hoje (há um app próprio no celular, por exemplo).
+
 Escrito em 2026-12-13. Substitui o redesign "estilo Phone Link" anotado no `CLAUDE.md`.
 
 ## Decisões

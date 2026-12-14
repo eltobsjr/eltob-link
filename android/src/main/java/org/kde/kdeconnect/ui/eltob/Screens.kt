@@ -65,6 +65,11 @@ private fun Tile(icon: Int, title: String, subtitle: String, modifier: Modifier,
 }
 
 @Composable
+private fun GroupTitle(text: String) {
+    Text(text.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Eltob.Sub, modifier = Modifier.padding(top = 4.dp))
+}
+
+@Composable
 fun HomeScreen(device: Device, activity: Activity, phoneBattery: Int?, onControl: () -> Unit) {
     var debugOn by remember { mutableStateOf(Wireless.watching(activity)) }
     val pcBattery = (device.loadedPlugins["BatteryPlugin"] as? BatteryPlugin)?.remoteBatteryInfo?.currentCharge
@@ -80,12 +85,12 @@ fun HomeScreen(device: Device, activity: Activity, phoneBattery: Int?, onControl
                 }
             }
         }
+        GroupTitle("Usar o PC")
         val tiles = listOfNotNull(
             Triple(R.drawable.ic_eltob_pc, "Tela do PC" to "Ver e controlar") { activity.startActivity(RemoteActivity.intent(activity, device.deviceId)) },
-            device.button("SharePlugin")?.let { b -> Triple(R.drawable.ic_eltob_send, "Enviar arquivo" to "Para o PC") { b.onClick(activity) } },
-            device.button("ClipboardPlugin")?.let { b -> Triple(R.drawable.ic_eltob_clip, "Copiar para o PC" to "Área de transferência") { b.onClick(activity) } },
+            Triple(R.drawable.ic_eltob_terminal, "Terminal" to "Comandos no PC") { activity.startActivity(TerminalActivity.intent(activity, device.deviceId)) },
+            device.loadedPlugins["MousePadPlugin"]?.let { Triple(R.drawable.ic_eltob_mouse, "Mouse e teclado" to "Controlar o PC", onControl) },
             device.loadedPlugins["FindRemoteDevicePlugin"]?.getUiMenuEntries()?.firstOrNull()?.let { e -> Triple(R.drawable.ic_eltob_bell, "Tocar o PC" to "Para achar o PC") { e.onClick(activity) } },
-            device.loadedPlugins["MousePadPlugin"]?.let { Triple(R.drawable.ic_eltob_mouse, "Controlar o PC" to "Mouse e teclado", onControl) },
         )
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -93,8 +98,17 @@ fun HomeScreen(device: Device, activity: Activity, phoneBattery: Int?, onControl
                 if (row.size == 1) Box(Modifier.weight(1f))
             }
         }
+        val share = device.button("SharePlugin")
+        val clipboard = device.button("ClipboardPlugin")
+        if (share != null || clipboard != null) {
+            GroupTitle("Mandar para o PC")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                share?.let { EltobButton("Arquivo", Modifier.weight(1f), icon = R.drawable.ic_eltob_send) { it.onClick(activity) } }
+                clipboard?.let { EltobButton("Copiado", Modifier.weight(1f), Kind.Primary, R.drawable.ic_eltob_clip) { it.onClick(activity) } }
+            }
+        }
         MediaCard(device)
-        SectionCard("Tela no PC") {
+        SectionCard("Este celular") {
             ItemRow(
                 R.drawable.ic_eltob_phone, "Depuração por Wi-Fi",
                 if (Wireless.allowed(activity)) "Religa sozinha ao trocar de rede" else "Falta a permissão dada pelo PC",

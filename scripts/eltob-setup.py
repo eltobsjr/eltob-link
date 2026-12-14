@@ -9,7 +9,13 @@
 Só usa a biblioteca padrão do Python 3. Sem terminal interativo (ou com --yes) usa o
 tema salvo ou o padrão e não altera nenhuma opção.
 """
-import argparse, json, os, re, subprocess, sys, tempfile
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -202,8 +208,9 @@ def cmd_ask(a):
                 ch = [(c[0], c[1], None) for c in q['choices']]
                 val = ui.pick(q['label'], ch, cur if cur in [c[0] for c in ch] else ch[0][0])
             elif kind == 'int':
+                # o validador é usado na hora, antes de o laço andar
                 val = int(ui.text(q['label'] + (f" ({q['min']}–{q['max']})" if 'min' in q else ''), str(cur),
-                                  lambda v: v.lstrip('-').isdigit() and q.get('min', -10**9) <= int(v) <= q.get('max', 10**9)))
+                                  lambda v: v.lstrip('-').isdigit() and q.get('min', -10**9) <= int(v) <= q.get('max', 10**9)))  # noqa: B023
             elif kind == 'strv':
                 val = [s.strip() for s in ui.text(q['label'] + ' (separe por vírgula)', ', '.join(cur or []) or '', None).split(',') if s.strip()]
             else: val = ui.text(q['label'], str(cur or ''))

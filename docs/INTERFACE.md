@@ -18,11 +18,24 @@ Cabeçalho do celular, nove ícones de aba, o nome da aba, o conteúdo (rola) e 
 | Tela | espelhar, navegação e volume, captura, câmera, ponto de acesso, não perturbe |
 | Ajustes | acesso pelo celular, sincronização e o estado dos dois canais; o resto fica na janela |
 
+**Espelhar aqui** (aba Tela) abre a tela do celular no lugar do pop-up: a janela do `scrcpy` sem borda, sempre por cima, com o nome e Voltar/Início/Recentes desenhados em volta pela extensão (`dock.js`). Não é uma janela dentro do pop-up: o pop-up do Shell fica acima de qualquer janela e roubaria os cliques. «Em janela» é o espelhamento de antes; só um dos dois por vez. O painel some na visão geral e ao minimizar, e fica acima de janelas em tela cheia só enquanto o Shell permitir.
+
 Sem o celular ao alcance, as abas somem e ficam o motivo e o botão para resolver.
 
-## Janela
+## Janela (1100×700)
 
-As mesmas seções, com mais espaço. O Início junta status, atalhos, mídia, acesso pelo celular e recebidos (esquerda) e notificações, conversas e fotos recentes (direita). Ele pede as fotos ao celular quando é aberto, se ainda não as tem.
+À esquerda, sempre à vista: o cartão do celular (nome, rede, bateria, sinal, «Enviar» e «Tocar») e o menu. O número em «Conversas» são os avisos; em «Este PC», quem está usando o PC pelo celular.
+
+| Seção | Conteúdo |
+|---|---|
+| Início | o que chegou: para ver e recebidos; música, fotos recentes e ações rápidas |
+| Conversas | Tudo (SMS, avisos e ligações por hora), SMS, Avisos, Ligações |
+| Arquivos e fotos | enviar e recebidos; as fotos mais recentes |
+| Celular | espelhar e comandos à esquerda; apps, ponto de acesso e não perturbe à direita |
+| Este PC | tela e terminal pelo celular, endereço do Tailscale, sessões do `tmux` («Abrir aqui», «Nova sessão») |
+| Ajustes | pareamento, diagnóstico, sincronização, qualidade da tela e proteções |
+
+Os nomes das abas do pop-up continuam valendo em `--page`: `model.route` leva cada um à seção e à parte certas.
 
 ## No código
 
@@ -31,8 +44,9 @@ As mesmas seções, com mais espaço. O Início junta status, atalhos, mídia, a
 | `extension/extension.js` | indicador, abas, redesenho, rascunhos, área de transferência |
 | `extension/tabs.js` | o conteúdo de cada aba (`PANES`) |
 | `extension/widgets.js` | botão, cartão, linha, avatar, interruptor |
+| `extension/dock.js` | «Espelhar aqui»: posiciona a janela do `scrcpy` e desenha o painel em volta |
 | `extension/model.js` | regras sem GNOME, testadas com node |
-| `app/link_app/pages*.py` | as páginas da janela |
+| `app/link_app/pages*.py` | as páginas da janela; `pages_hub.py` tem as seções com partes, «Celular» e «Este PC» |
 | `app/link_app/widgets.py` | as peças da janela |
 
 Para mexer numa aba do pop-up:

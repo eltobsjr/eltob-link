@@ -83,6 +83,6 @@ class Files(Page):
             rows.append(two_lines(model.file_name(item['url']), model.when(item['at']),
                                   button('Abrir', lambda u=item['url']: Gtk.UriLauncher(uri=u).launch(self.app, None, None))))
         received = card('Recebidos do celular',
-                        *(rows or [label('No celular, use Compartilhar → KDE Connect. O arquivo vai para Downloads.',
+                        *(rows or [label('No celular, use Compartilhar → Eltob Link. O arquivo vai para Downloads.',
                                          'link-meta', wrap=True)]))
         self.body.append(columns(send, received))

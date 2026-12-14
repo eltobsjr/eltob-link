@@ -75,6 +75,23 @@ class InputTest(unittest.TestCase):
         self.assertEqual(lib.video_size(1365, 767, 1920), (1364, 766))
 
 
+class BitrateTest(unittest.TestCase):
+    def test_drops_fast_and_recovers_slowly(self):
+        rate = lib.Bitrate()
+        rate.waited(0.4)
+        self.assertAlmostEqual(rate.update(), 0.7)
+        rate.waited(0.1)                                  # nem folga, nem aperto: fica
+        self.assertAlmostEqual(rate.update(), 0.7)
+        self.assertEqual([round(rate.update(), 3) for _ in range(3)], [0.7, 0.7, 0.805])
+        for _ in range(20):
+            rate.drop()
+            rate.update()
+        self.assertEqual(rate.factor, rate.FLOOR)
+        for _ in range(100):
+            rate.update()
+        self.assertEqual(rate.factor, 1.0)
+
+
 class SwitchTest(unittest.TestCase):
     """O serviço liga o processo, repete o que ele conta e o encerra ao desligar."""
 
@@ -115,12 +132,19 @@ class QueueTest(unittest.TestCase):
         self.addCleanup(os.close, client.wake_read)
         self.addCleanup(os.close, client.wake_write)
         client.send(lib.CONFIG, b'{}')
+        for _ in range(remote.AUDIO_LIMIT + 5):
+            client.sound(b'som')
+        self.assertEqual(client._count(lib.AUDIO), remote.AUDIO_LIMIT)
         for _ in range(remote.QUEUE_LIMIT + 5):
-            client.frame(b'quadro', False if client.queue and len(client.queue) > 1 else True)
-        self.assertEqual([m[:1] for m in client.queue][0], lib.CONFIG)
-        self.assertLessEqual(len(client.queue), remote.QUEUE_LIMIT + 1)
+            client.frame(b'quadro', False if client._count(lib.VIDEO) else True)
+        self.assertEqual(client.queue[0][1][:1], lib.CONFIG)
+        self.assertLessEqual(client._count(lib.VIDEO), remote.QUEUE_LIMIT + 1)
+        self.assertEqual(client._count(lib.AUDIO), remote.AUDIO_LIMIT)
+        self.assertLess(client.adapt(), 1)          # o descarte baixa o bitrate
         client.stop(lib.ERROR, b'fim')
-        self.assertEqual(list(client.queue), [lib.pack(lib.ERROR, b'fim')])
+        self.assertEqual([m for _, m in client.queue], [lib.pack(lib.ERROR, b'fim')])
+        client.sound(b'atrasado')
+        self.assertEqual(len(client.queue), 1)
 
 
 @unittest.skipUnless(shutil.which('openssl'), 'sem openssl')

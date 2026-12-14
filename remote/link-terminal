@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Terminais do PC (sessões do tmux) no celular pareado.
+
+Só existe enquanto o ajuste «Terminal pelo celular» está ligado (o serviço o inicia e o encerra).
+Cada conexão faz um pedido: listar, criar, encerrar ou entrar em uma sessão. Fala com o serviço por
+linhas JSON na saída; termina quando a entrada fecha.
+"""
+import fcntl
+import json
+import os
+import pty
+import select
+import socket
+import struct
+import subprocess
+import sys
+import termios
+import threading
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import remote_lib as lib  # noqa: E402
+import terminal_lib as term  # noqa: E402
+
+LOCK = threading.Lock()
+attached = 0
+
+
+def emit(event, **data):
+    with LOCK:
+        print(json.dumps({'event': event, **data}), flush=True)
+
+
+def count(delta, name=''):
+    """Avisa o serviço quando o primeiro celular entra e quando o último sai."""
+    global attached
+    with LOCK:
+        attached += delta
+        now = attached
+    if delta > 0:
+        emit('client', name=name)
+    elif not now:
+        emit('gone')
+
+
+def send(sock, kind, payload):
+    sock.sendall(lib.pack(kind, payload))
+
+
+def reply(sock, **data):
+    send(sock, term.REPLY, json.dumps(data).encode())
+
+
+def messages(sock, reader):
+    while True:
+        data = sock.recv(16384)
+        if not data:
+            return
+        yield from reader.feed(data)
+
+
+def resize(fd, cols, rows):
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+
+
+def bridge(sock, reader, early, name, cols, rows):
+    """Liga o celular a um cliente do tmux dentro de um pseudoterminal."""
+    master, slave = pty.openpty()
+    resize(master, cols, rows)
+    env = {**os.environ, 'TERM': 'xterm-256color', 'COLORTERM': 'truecolor'}
+    env.pop('TMUX', None)
+    env.setdefault('LANG', 'C.UTF-8')
+    # setsid -c: o pseudoterminal vira o terminal de controle, para o tmux saber do tamanho
+    client = subprocess.Popen(['setsid', '-c', *term.tmux('attach-session', '-t', f'={name}')],
+                              stdin=slave, stdout=slave, stderr=slave, env=env)
+    os.close(slave)
+
+    def handle(kind, payload):
+        if kind == term.DATA:
+            view = memoryview(payload)
+            while view:
+                view = view[os.write(master, view):]
+        elif kind == term.REQUEST:
+            data = term.request(payload)
+            if data['t'] == 'resize':
+                resize(master, *term.size(data))
+
+    try:
+        for message in early:
+            handle(*message)
+        while True:
+            ready = select.select([sock, master], [], [], 0 if sock.pending() else 30)[0]
+            if master in ready:
+                try:
+                    data = os.read(master, 32768)
+                except OSError:          # o tmux saiu: a sessão terminou
+                    data = b''
+                if not data:
+                    reply(sock, closed=True)
+                    return
+                send(sock, term.DATA, data)
+            if sock in ready or sock.pending():
+                data = sock.recv(16384)
+                if not data:
+                    return
+                for message in reader.feed(data):
+                    handle(*message)
+            if not ready and not sock.pending():
+                reply(sock, ping=True)    # o celular percebe a queda mesmo com o terminal parado
+    finally:
+        os.close(master)
+        client.terminate()
+        client.wait()
+
+
+def serve(sock, name):
+    reader = lib.Reader()
+    incoming = []
+    while not incoming:
+        data = sock.recv(16384)
+        if not data:
+            return
+        incoming = list(reader.feed(data))
+    kind, payload = incoming[0]
+    if kind != term.REQUEST:
+        return
+    data = term.request(payload)
+    op = data['t']
+    if op == 'list':
+        reply(sock, sessions=term.sessions())
+    elif op == 'new':
+        reply(sock, created=term.create(data.get('name', '')))
+    elif op == 'kill':
+        term.kill(data.get('name', ''))
+        reply(sock, sessions=term.sessions())
+    elif op == 'attach':
+        session, (cols, rows) = term.existing(data.get('name', '')), term.size(data)
+        sock.settimeout(30)
+        count(1, name)
+        try:
+            bridge(sock, reader, incoming[1:], session, cols, rows)
+        finally:
+            count(-1)
+
+
+def connection(raw):
+    try:
+        raw.settimeout(10)
+        raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        context, devices = lib.tls_context()
+        sock = context.wrap_socket(raw, server_side=True)
+        name = devices[sock.getpeercert(binary_form=True)]     # só certificado pareado
+    except (OSError, KeyError, ValueError) as error:
+        print(f'conexão recusada: {error}', file=sys.stderr)
+        raw.close()
+        return
+    try:
+        serve(sock, name)
+    except (ValueError, subprocess.SubprocessError) as error:
+        try:
+            send(sock, term.ERROR, json.dumps({'text': str(error)}).encode())
+        except OSError:
+            pass
+    except OSError as error:
+        print(error, file=sys.stderr)
+    finally:
+        sock.close()
+
+
+def accept(listener):
+    while True:
+        raw, _address = listener.accept()
+        threading.Thread(target=connection, args=(raw,), daemon=True).start()
+
+
+def main():
+    port = int(os.environ.get('LINK_TERMINAL_PORT') or term.PORT)
+    try:
+        listener = socket.create_server(('', port), family=socket.AF_INET6, dualstack_ipv6=True)
+    except OSError as error:
+        emit('error', text=f'Não consegui abrir a porta {port}: {error.strerror}')
+        return 1
+    emit('listening', port=listener.getsockname()[1])
+    threading.Thread(target=accept, args=(listener,), daemon=True).start()
+    while os.read(0, 4096):      # o serviço morreu ou desligou o acesso
+        pass
+    return 0                     # ao sair, os pseudoterminais fecham e os clientes do tmux se soltam
+
+
+if __name__ == '__main__':
+    sys.exit(main())

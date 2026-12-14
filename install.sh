@@ -18,7 +18,8 @@ install -m 644 "$ROOT"/service/link_service/*.py "$DEST/service/link_service/"
 install -m 755 "$ROOT/adb/link-adb" "$DEST/adb/"
 install -m 644 "$ROOT/adb/adb_lib.py" "$DEST/adb/"
 install -m 755 "$ROOT/remote/link-remote" "$DEST/remote/"
-install -m 644 "$ROOT/remote/remote_lib.py" "$DEST/remote/"
+install -m 755 "$ROOT/remote/link-terminal" "$DEST/remote/"
+install -m 644 "$ROOT"/remote/*.py "$DEST/remote/"
 install -m 755 "$ROOT/app/eltob-link" "$DEST/app/"
 install -m 644 "$ROOT"/app/link_app/*.py "$DEST/app/link_app/"
 /usr/bin/python3 "$ROOT/scripts/eltob-setup.py" render --template "$ROOT/app/style.tpl.css" \
@@ -29,13 +30,29 @@ if [ ! -x "$DEST/scrcpy/scrcpy" ] && ! command -v scrcpy >/dev/null; then
     echo "AVISO: sem scrcpy o espelhamento não funciona"
 fi
 
+# O KDE Connect é só o motor: seus atalhos somem do menu, e o que ainda aparece leva o nome do Eltob Link.
+# São cópias em ~/.local/share (o pacote não é tocado); «make uninstall» as apaga.
+ICON=$(sed -n 's/^Icon=//p' "$ROOT/app/io.github.eltobsjr.Link.Window.desktop.in")
+for name in app sms nonplasma daemon handler; do
+    system="/usr/share/applications/org.kde.kdeconnect.$name.desktop"
+    mine="$DATA_HOME/applications/org.kde.kdeconnect.$name.desktop"
+    [ -f "$system" ] || continue
+    { [ ! -e "$mine" ] || grep -q '^X-Eltob-Link=' "$mine"; } || continue     # um ajuste feito à mão fica
+    awk -v icon="$ICON" '
+        /^Name(\[[^]]*\])?=/ { if ($0 ~ /^Name=/) print "Name=Eltob Link"; next }
+        /^(Icon|NoDisplay)=/ { next }
+        { print }
+        /^\[Desktop Entry\]/ { print "Icon=" icon; print "NoDisplay=true"; print "X-Eltob-Link=true" }
+    ' "$system" > "$mine"
+done
+
 # app do celular: copia o já compilado (make apk), para o botão «Instalar no celular»
 APK=$(ls "$ROOT"/android/build/outputs/apk/release/*.apk 2>/dev/null | head -1 || true)
 if [ -z "${ELTOB_LINK_NO_APK:-}" ] && [ -n "$APK" ]; then
     install -m 644 "$APK" "$DEST/helper.apk"
 fi
 
-# QR code: um venv só com o segno (como no Celular Indicator)
+# QR code: um venv só com o segno
 if [ -z "${ELTOB_LINK_NO_VENV:-}" ] && [ ! -x "$DEST/venv/bin/python" ]; then
     /usr/bin/python3 -m venv "$DEST/venv" && "$DEST/venv/bin/pip" install -q --disable-pip-version-check segno ||
         echo "AVISO: sem o segno o pareamento por QR não funciona (o código de 6 dígitos funciona)"
@@ -46,7 +63,7 @@ cat > "$BUS_DIR/io.github.eltobsjr.Link.service" <<UNIT
 Name=io.github.eltobsjr.Link
 Exec=/usr/bin/python3 "$DEST/service/eltob-linkd"
 UNIT
-UUID="link@eltobsjr.gmail.com"
+UUID="link@eltobsjr.github.io"
 EXT="$DATA_HOME/gnome-shell/extensions/$UUID"
 mkdir -p "$EXT/icons/glass"
 install -m 644 "$ROOT"/extension/*.js "$ROOT/extension/metadata.json" "$EXT/"

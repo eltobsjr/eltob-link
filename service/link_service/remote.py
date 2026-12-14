@@ -1,4 +1,4 @@
-"""Acesso pelo celular: liga e desliga o processo que mostra a tela do PC (remote/link-remote)."""
+"""Acesso pelo celular: liga e desliga a Tela do PC (remote/link-remote) e o terminal (remote/link-terminal)."""
 import json
 import os
 from pathlib import Path
@@ -6,11 +6,14 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 PROGRAM = Path(__file__).resolve().parents[2] / 'remote' / 'link-remote'
+TERMINAL = PROGRAM.with_name('link-terminal')
 
 
 class Remote:
-    def __init__(self, publish):
-        self.publish = publish
+    def __init__(self, publish, name='Remote', program=PROGRAM, variable='LINK_REMOTE',
+                 stopped='O acesso pelo celular parou sozinho'):
+        self.publish, self.name, self.program = publish, name, program
+        self.variable, self.stopped = variable, stopped
         self.proc = None
         self.data = {'on': False, 'client': '', 'error': ''}
 
@@ -25,7 +28,7 @@ class Remote:
             self._set(on=False, client='', error='')
 
     def _start(self):
-        program = os.environ.get('LINK_REMOTE') or str(PROGRAM)
+        program = os.environ.get(self.variable) or str(self.program)
         try:
             # o Python do sistema: é nele que estão o GStreamer e o gi
             proc = Gio.Subprocess.new(['/usr/bin/python3', program],
@@ -47,7 +50,7 @@ class Remote:
                 return
             if line is None:
                 self.proc = None
-                self._set(on=False, client='', error=self.data['error'] or 'O acesso pelo celular parou sozinho')
+                self._set(on=False, client='', error=self.data['error'] or self.stopped)
                 return
             try:
                 message = json.loads(line)
@@ -65,7 +68,7 @@ class Remote:
 
     def _set(self, **values):
         self.data.update(values)
-        self.publish('Remote', self.data)
+        self.publish(self.name, self.data)
 
     def close(self):
         self.enable(False)

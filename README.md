@@ -11,6 +11,8 @@
 
 </div>
 
+> **In English:** Eltob Link brings your Android phone into GNOME: notifications, SMS, files, photos and screen mirroring on the PC; PC screen, sound, terminal and remote control on the phone. It ships a Python D-Bus service, a GNOME Shell extension, a GTK4 app and its own Android app (a fork of KDE Connect). The interface and documentation are in Portuguese. Not affiliated with KDE.
+
 ## No PC
 
 | Pop-up da barra | Janela |
@@ -36,9 +38,10 @@ O pop-up tem as nove seções da janela, em abas: dá para responder aviso, mand
 - **Notificações** do celular no PC, com resposta.
 - **SMS e contatos**: ler, responder e começar conversa.
 - **Fotos e arquivos** do celular, e envio nos dois sentidos.
-- **Tela espelhada** e apps do celular em janela (via [scrcpy](https://github.com/Genymobile/scrcpy)).
+- **Tela espelhada**, ao lado da barra ou em janela, e apps do celular em janela (via [scrcpy](https://github.com/Genymobile/scrcpy)).
 - **Controle do PC** pelo celular: touchpad, teclado e mídia.
-- **Tela do PC no celular** (experimental, só GNOME): ver e controlar o PC, com o mesmo pareamento. Desligado de fábrica. Veja [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
+- **Tela do PC no celular** (experimental, só GNOME): ver, ouvir e controlar o PC, com o mesmo pareamento. Desligado de fábrica. Veja [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
+- **Terminal no celular**: os terminais do PC (sessões do `tmux`) no app, com digital ou PIN. Desligado de fábrica. Veja [docs/TERMINAL.md](docs/TERMINAL.md).
 - **Área de transferência**, fazer o celular (ou o PC) tocar, bateria e sinal.
 - **Depuração por Wi-Fi que se religa sozinha** quando o celular troca de rede.
 
@@ -60,8 +63,19 @@ Testado em Fedora com GNOME (Wayland) e um Galaxy A36.
 
 ### 1. PC
 
+Além do GNOME: `kde-connect` e `python3-gobject`; para espelhar a tela, `adb` (`android-tools`) e [scrcpy](https://github.com/Genymobile/scrcpy); `zenity` para escolher arquivos pelo pop-up; e o Android SDK para compilar o app.
+
+O app é assinado com uma chave sua, que fica fora do repositório. Crie antes de compilar e guarde uma cópia: sem ela não se atualiza o app por cima.
+
 ```bash
-sudo dnf install kde-connect python3-gobject
+mkdir -p ~/.local/share/eltob-link-dev && cd ~/.local/share/eltob-link-dev
+(umask 077; openssl rand -hex 24 > app.pass)
+keytool -genkeypair -keystore app.keystore -storepass:file app.pass -keypass:file app.pass \
+  -alias link -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Eltob Link"
+```
+
+```bash
+sudo dnf install kde-connect python3-gobject android-tools zenity
 sudo firewall-cmd --permanent --add-service=kdeconnect && sudo firewall-cmd --reload
 git clone https://github.com/eltobsjr/eltob-link && cd eltob-link
 make apk        # compila o app do celular (precisa do Android SDK)
@@ -71,21 +85,12 @@ make apk        # compila o app do celular (precisa do Android SDK)
 Saia e entre na sessão e ligue o ícone:
 
 ```bash
-gnome-extensions enable link@eltobsjr.gmail.com
+gnome-extensions enable link@eltobsjr.github.io
 ```
 
 > Não use junto com o GSConnect: os dois disputam a porta 1716.
 
 ### 2. Celular
-
-Antes do `make apk`, crie a sua chave de assinatura, fora do repositório:
-
-```bash
-mkdir -p ~/.local/share/eltob-link-dev && cd ~/.local/share/eltob-link-dev
-(umask 077; openssl rand -hex 24 > app.pass)
-keytool -genkeypair -keystore app.keystore -storepass:file app.pass -keypass:file app.pass \
-  -alias link -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Eltob Link"
-```
 
 Instale o APK de `android/build/outputs/apk/release/`, abra o app, toque no seu PC e libere as permissões.
 
@@ -99,13 +104,14 @@ Ligue a **Depuração por Wi-Fi** nas opções de desenvolvedor e, na janela do 
 sudo dnf install pipewire-gstreamer gstreamer1-plugin-openh264
 ```
 
-Na janela, em **Ajustes**, ligue **Acesso pelo celular**; no app, toque em **Tela do PC**. Gestos, segurança e limites em [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
+Na janela, em **Este PC**, ligue **Acesso pelo celular**; no app, toque em **Tela do PC**. Gestos, segurança e limites em [docs/TELA-DO-PC.md](docs/TELA-DO-PC.md).
 
 ## Desenvolvimento
 
 | Comando | Faz |
 |---|---|
 | `make check` | sintaxe e contraste das cores |
+| `make lint` | padrão do código Python (`ruff`) |
 | `make test` | testes com KDE Connect e adb falsos, num D-Bus privado |
 | `make apk` | compila o app do celular |
 | `tests/rig/rig.sh <pasta>` | capturas num GNOME Shell isolado |
@@ -114,9 +120,10 @@ Na janela, em **Ajustes**, ligue **Acesso pelo celular**; no app, toque em **Tel
 extension/  ícone e pop-up (GNOME Shell)      service/  serviço D-Bus
 app/        janela (GTK4 + libadwaita)        adb/      pareamento, tela e ações
 android/    app do celular                    tests/    testes e capturas
+remote/     tela do PC e terminal no celular   scripts/  cores e instalação
 ```
 
-Situação e pendências em [`docs/ESTADO.md`](docs/ESTADO.md); plano em [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Para contribuir, leia [CONTRIBUTING.md](CONTRIBUTING.md). Falha de segurança: [SECURITY.md](SECURITY.md).
 
 > Projeto pessoal e novo: parte das funções ainda não foi exercitada em uso real.
 

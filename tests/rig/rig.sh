@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # GNOME Shell aninhado e isolado: barra lateral real + Eltob Link + KDE Connect falso.
-# Não toca na sessão, no dconf real nem no celular. Uso: tests/rig/rig.sh <pasta-de-saída>
+# Não toca na sessão, no dconf real nem no celular.
+# Depende das extensões listadas em LIST estarem instaladas (é o ambiente do autor). Uso: tests/rig/rig.sh <pasta-de-saída>
 set -euo pipefail
 OUT=$(realpath -m "${1:?pasta de saída}"); mkdir -p "$OUT"
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -26,13 +27,12 @@ printf 'BEGIN:VCARD\nFN:Ana Souza\nTEL:(11) 98888-7777\nEND:VCARD\n' > "$WORK/da
 mkdir -p "$WORK/state/eltob-link"
 printf '[{"url":"file:///home/x/Downloads/contrato.pdf","at":%s}]' "$(date +%s)" > "$WORK/state/eltob-link/received.json"
 # o QR precisa do segno: usa um venv que já exista (só leitura)
-for v in "$HOME/.local/share/eltob-link/venv" "$HOME/.local/share/celular/venv"; do
-    [ -x "$v/bin/python" ] && { ln -s "$v" "$WORK/data/eltob-link/venv"; break; }
-done
+v="$HOME/.local/share/eltob-link/venv"
+[ -x "$v/bin/python" ] && ln -s "$v" "$WORK/data/eltob-link/venv"
 cp "$ROOT"/tests/rig/harness/* "$EXT/rig-harness@local/"
 dconf dump /org/gnome/shell/extensions/ > "$WORK/ext.dconf"
 dconf dump /org/gnome/desktop/interface/ > "$WORK/iface.dconf"
-ENABLED="[$(printf "'%s'," "${LIST[@]}")'link@eltobsjr.gmail.com','rig-harness@local']"
+ENABLED="[$(printf "'%s'," "${LIST[@]}")'link@eltobsjr.github.io','rig-harness@local']"
 
 cat > "$WORK/run.sh" <<RUN
 set -e

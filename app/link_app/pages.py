@@ -1,4 +1,4 @@
-"""As seções desta fase: Início, Ajustes e Pareamento. As outras avisam quando chegam."""
+"""A base das páginas, o Início, os Ajustes e o Pareamento."""
 import json
 import time
 from contextlib import contextmanager
@@ -6,8 +6,23 @@ from contextlib import contextmanager
 from gi.repository import GLib, Gtk
 
 from . import model
-from .widgets import (avatar, badge, box, button, buttons, card, clear, clickable, face, grow, label,
-                      load_thumbnails, row, steps, thumbnail, two_lines)
+from .widgets import (
+    badge,
+    box,
+    button,
+    buttons,
+    card,
+    clear,
+    clickable,
+    face,
+    grow,
+    label,
+    load_thumbnails,
+    row,
+    steps,
+    thumbnail,
+    two_lines,
+)
 
 LEVELS = {'ok': 'ok', 'warn': 'warn', 'error': 'crit'}
 
@@ -73,11 +88,15 @@ class Page(Gtk.ScrolledWindow):
 
 
 class Home(Page):
-    keys = ('State', 'Media', 'Files', 'Conversations', 'Remote')
+    keys = ('State', 'Media', 'Files', 'Conversations', 'Notifications')
 
     def __init__(self, app):
         super().__init__(app)
         self.thumbs = {}          # caminho -> textura (None se não deu)
+
+    def heading(self):
+        state = self.app.state
+        return model.greeting(time.localtime().tm_hour), 'O que chegou do celular', model.BADGES.get(model.status(state))
 
     def opened(self):
         if model.status(self.app.state) not in ('connected', 'no_adb'):
@@ -95,65 +114,55 @@ class Home(Page):
             else:
                 action = button('Procurar de novo', lambda: self.app.client.call('Refresh'), 'primary')
             text = {'no_device': 'Pareie o celular para começar.',
-                    'offline': 'Confira se o celular está na mesma rede e com o KDE Connect aberto.',
-                    'no_daemon': 'Não consegui falar com o KDE Connect neste PC.'}.get(kind, 'O serviço não respondeu.')
+                    'offline': 'Confira se o celular está na mesma rede e com o Eltob Link aberto.',
+                    'no_daemon': 'Não consegui falar com o serviço de conexão neste PC.'}.get(kind, 'O serviço não respondeu.')
             self.body.append(card('Nada para mostrar', label(text, 'link-meta', wrap=True), action))
             return
-        self.body.append(columns(box(*self.phone(state)), box(*self.news(state))))
-
-    def phone(self, state):
-        signal, extra = model.signal(state)
-        battery = state['device'].get('battery')
-
-        def figure(title, value, note=''):
-            return box(label(title.upper(), 'link-section'),
-                       row(label(value, 'link-figure'), label(note, 'link-meta', valign=Gtk.Align.END), spacing=4), spacing=4)
-        status = card('', row(figure('Bateria', '—' if battery is None else f'{battery}%'),
-                              figure('Sinal', signal, extra), homogeneous=True))
-        shortcuts = card('Atalhos',
-                         buttons(button('Tela', (lambda: self.app.mirror()) if model.adb_ready(state) else None,
-                                        icon='phone-symbolic'),
-                                 button('Enviar', self.app.pick_files, icon='document-send-symbolic')),
-                         buttons(button('Colar no celular', self.app.paste, icon='edit-paste-symbolic'),
-                                 button('Tocar', lambda: self.app.client.call('Ring'), icon='preferences-system-notifications-symbolic')))
-        media = self.app.client.get('Media') or {}
-        playing = None
-        if media.get('title'):
-            def act(name):
-                return lambda: self.app.client.call('MediaAction', '(s)', name)
-            playing = card('Tocando no celular',
-                           two_lines(media['title'], ' · '.join(filter(None, [media.get('artist'), media.get('player')]))),
-                           buttons(button('', act('Previous'), icon='media-skip-backward-symbolic'),
-                                   button('', act('PlayPause'), 'primary', icon=(
-                                       'media-playback-pause-symbolic' if media.get('playing')
-                                       else 'media-playback-start-symbolic')),
-                                   button('', act('Next'), icon='media-skip-forward-symbolic')))
-        remote = self.app.client.get('Remote') or {}
-        switch = Gtk.Switch(active=bool(remote.get('on')), valign=Gtk.Align.CENTER)
-        switch.connect('notify::active', lambda w, _p: self.app.client.call(
-            'SetSetting', '(ss)', 'remote_access', json.dumps(w.get_active())))
-        seen = f"{remote['client']} está vendo a tela" if remote.get('client') else 'Ver e controlar este PC'
-        access = card('', two_lines('Acesso pelo celular', seen, switch))
-        received = [two_lines(model.file_name(item['url']), model.when(item['at']),
-                              button('Abrir', lambda u=item['url']: Gtk.UriLauncher(uri=u).launch(self.app, None, None)))
-                    for item in (self.app.client.get('Files') or {}).get('received', [])[:4]]
-        files = grow(card('Recebidos do celular',
-                          *(received or [label('Nada recebido ainda.', 'link-meta')])))
-        return [status, shortcuts, playing, access, files]
+        self.body.append(columns(box(self.news(state), grow(self.received())),
+                                 box(self.playing(), self.gallery(), self.shortcuts(state))))
 
     def news(self, state):
-        notes = state.get('notifications') or []
-        rows = [two_lines(n['title'] or n['app'], f"{n['app']} · {n['text']}" if n['title'] else n['text'],
-                          label(time.strftime('%H:%M', time.localtime(n['at'])) if n['at'] else '', 'link-meta'),
-                          avatar((n['app'] or n['title'] or '?')[:1].upper())) for n in notes[:4]]
-        recent = card('Notificações', *(rows or [label('Nenhuma notificação', 'link-meta')]),
-                      meta=f"{state.get('notification_count', 0)} no celular")
-        talks = [clickable(two_lines(c['name'], c['last'], label(model.when(c['at']), 'link-meta'),
-                                     face(c['name'], c['photo'])),
-                           lambda: self.app.show_page('mensagens'))
-                 for c in (self.app.client.get('Conversations') or [])[:3]]
-        messages = card('Mensagens', *(talks or [label('Nenhuma conversa.', 'link-meta')]))
-        return [recent, messages, grow(self.gallery())]
+        rows = []
+        for c in [c for c in self.app.client.get('Conversations') or [] if c['unread']][:2]:
+            rows.append(clickable(two_lines(c['name'], c['last'], label(model.when(c['at']), 'link-meta'),
+                                            face(c['name'], c['photo'])),
+                                  lambda c=c: self.app.open_thread(c['thread'], c['name'])))
+        notes = self.app.client.get('Notifications') or []
+        for n in notes[:5 - len(rows)]:
+            end = (button('Responder', lambda: self.app.show_page('avisos'), valign=Gtk.Align.CENTER) if n['reply']
+                   else label(model.when(n['at']), 'link-meta'))
+            rows.append(two_lines(n['title'] or n['app'], f"{n['app']} · {n['text']}" if n['title'] else n['text'],
+                                  end, face(n['app'], n['icon'])))
+        count = state.get('notification_count', 0)
+        return card('Para ver', *(rows or [label('Tudo em dia.', 'link-meta')]),
+                    meta=f'{count} aviso' + ('s' if count != 1 else ''))
+
+    def received(self):
+        rows = [two_lines(model.file_name(item['url']), model.when(item['at']),
+                          button('Abrir', lambda u=item['url']: Gtk.UriLauncher(uri=u).launch(self.app, None, None)))
+                for item in (self.app.client.get('Files') or {}).get('received', [])[:4]]
+        return card('Recebidos do celular', *(rows or [label('Nada recebido ainda.', 'link-meta')]))
+
+    def playing(self):
+        media = self.app.client.get('Media') or {}
+        if not media.get('title'):
+            return card('Tocando no celular', label('Nada tocando.', 'link-meta'))
+
+        def act(name):
+            return lambda: self.app.client.call('MediaAction', '(s)', name)
+        return card('Tocando no celular',
+                    two_lines(media['title'], ' · '.join(filter(None, [media.get('artist'), media.get('player')]))),
+                    buttons(button('', act('Previous'), icon='media-skip-backward-symbolic'),
+                            button('', act('PlayPause'), 'primary', icon=(
+                                'media-playback-pause-symbolic' if media.get('playing')
+                                else 'media-playback-start-symbolic')),
+                            button('', act('Next'), icon='media-skip-forward-symbolic')))
+
+    def shortcuts(self, state):
+        return card('Ações rápidas',
+                    buttons(button('Espelhar tela', (lambda: self.app.mirror()) if model.adb_ready(state) else None,
+                                   'primary', icon='phone-symbolic'),
+                            button('Colar no celular', self.app.paste, icon='edit-paste-symbolic')))
 
     def gallery(self):
         photos = (self.app.client.get('Files') or {}).get('photos') or {}
@@ -161,17 +170,18 @@ class Home(Page):
         if not items:
             note = photos.get('error') or ('Lendo o celular…' if photos.get('loading') else 'Nenhuma foto.')
             return card('Fotos recentes', label(note, 'link-meta', wrap=True))
-        strip = row(spacing=4, homogeneous=True, vexpand=True)
+        strip = row(spacing=4, homogeneous=True)
         missing = []
         for item in items:
             picture = thumbnail(self.thumbs, item['path'], missing, 80)
+            picture.set_vexpand(False)
             strip.append(clickable(picture, lambda: self.app.show_page('fotos')))
         load_thumbnails(self.thumbs, missing)
         return card('Fotos recentes', strip)
 
 
 class Settings(Page):
-    keys = ('State', 'Diagnosis', 'Settings', 'Desk', 'Remote')
+    keys = ('State', 'Diagnosis', 'Settings', 'Desk')
 
     def heading(self):
         return 'Ajustes', 'Valem na hora', model.BADGES.get(model.status(self.app.state))
@@ -184,19 +194,19 @@ class Settings(Page):
         paired_adb = (state or {}).get('adb') not in (None, 'never')
         desk = client.get('Desk') or {}
         helper = card('Reconexão sozinha',
-                      label('Um app pequeno no celular religa a Depuração por Wi-Fi quando ele troca de rede.',
+                      label('O Eltob Link do celular religa a Depuração por Wi-Fi quando ele troca de rede.',
                             'link-meta', wrap=True),
                       button('Instalando…' if 'helper' in desk.get('busy', []) else 'Instalar no celular',
                              (lambda: client.call('Action', '(sas)', 'helper', [])) if paired_adb else None,
                              icon='phone-symbolic'))
         this = card(
             'Este celular',
-            two_lines('KDE Connect', model.device_name(state) if dev else 'Obrigatório',
+            two_lines('Eltob Link', model.device_name(state) if dev else 'Obrigatório',
                       badge(kde_text, 'ok' if dev else 'warn')),
-            two_lines('Depuração por Wi-Fi', 'Tela, apps e chamadas (opcional)', badge(adb_text, adb_kind)),
+            two_lines('Depuração por Wi-Fi', 'Tela e chamadas', badge(adb_text, adb_kind)),
             buttons(button('Parear', lambda: self.app.show_page('pareamento'), 'primary'),
                     button('Diagnosticar', lambda: client.call('Diagnose'))),
-            buttons(button('Desparear KDE Connect', (lambda: self.app.confirm(
+            buttons(button('Desparear', (lambda: self.app.confirm(
                         'Desparear o celular?', 'Notificações e arquivos param até parear de novo.',
                         lambda: client.call('Unpair', '(s)', dev['id']))) if dev else None, 'danger'),
                     button('Esquecer no adb', (lambda: self.app.confirm(
@@ -231,12 +241,6 @@ class Settings(Page):
             out.set_selected(values.index(settings[key]) if settings[key] in values else 0)
             out.connect('notify::selected', lambda w, _p: self.save(key, values[w.get_selected()]))
             return two_lines(text, '', out)
-        remote = self.app.client.get('Remote') or {}
-        seen = remote.get('error') or (f"{remote['client']} está vendo a tela agora" if remote.get('client') else
-                                       'Só o celular pareado entra. O GNOME avisa enquanto ele vê.')
-        access = card('Tela do PC no celular',
-                      switch('remote_access', 'Acesso pelo celular', 'Ver e controlar este PC'),
-                      label(seen, 'link-meta', wrap=True))
         sync = card('Sincronização',
                     switch('auto_clipboard', 'Enviar o que eu copiar', 'PC → celular, sozinho'),
                     switch('sync_dnd', 'Não perturbe junto com o PC', 'Usa a Depuração por Wi-Fi'))
@@ -251,7 +255,7 @@ class Settings(Page):
                       switch('fullscreen', 'Tela cheia'), switch('always_on_top', 'Sempre no topo'))
         safety = card('Proteções', switch('gpu_safe', 'Só a GPU integrada', 'Evita travamentos com a NVIDIA'),
                       switch('resource_limits', 'Limite de memória e CPU', 'Encerra o espelhamento que passar'))
-        return [access, sync, screen, safety]
+        return [sync, screen, safety]
 
     def save(self, key, value):
         self.app.client.call('SetSetting', '(ss)', key, json.dumps(value))
@@ -287,7 +291,7 @@ class Pairing(Page):
         self.cancel = button('Cancelar', lambda: app.client.call('CancelAdb'))
         adb = card('2 · Tela e chamadas', tabs, self.qr_box, self.code_box, self.status,
                    buttons(self.go, self.cancel), meta='opcional')
-        self.body.append(columns(box(card('1 · KDE Connect', self.kde, meta='obrigatório')), box(adb)))
+        self.body.append(columns(box(card('1 · Eltob Link', self.kde, meta='obrigatório')), box(adb)))
 
     def heading(self):
         return 'Parear celular', 'Dois canais, uma vez só', None
@@ -312,7 +316,7 @@ class Pairing(Page):
         if dev:
             self.kde.append(two_lines(dev['name'], 'Pareado', badge('ok', 'ok')))
         else:
-            self.kde.append(steps('Instale o KDE Connect no celular.', 'Conecte os dois na mesma rede.',
+            self.kde.append(steps('Instale o Eltob Link no celular.', 'Conecte os dois na mesma rede.',
                                   'Confira o código nos dois aparelhos e aceite.'))
         for near in (state or {}).get('nearby', []):
             call = lambda method, i=near['id']: (lambda: client.call(method, '(s)', i))

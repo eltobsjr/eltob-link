@@ -254,7 +254,7 @@ function arquivos(ui) {
                 ui.call('Browse');
             }))]),
         card('Recebidos do celular', received.length ? received
-            : [paragraph('No celular, use Compartilhar → KDE Connect. O arquivo vai para Downloads.')]),
+            : [paragraph('No celular, use Compartilhar → Eltob Link. O arquivo vai para Downloads.')]),
     ];
 }
 
@@ -299,8 +299,10 @@ function tela(ui) {
     const mirrors = ui.data('Mirror') ?? [];
     const rows = mirrors.map(m => item({title: m.label || 'Tela inteira', detail: [m.text, m.hint].filter(Boolean).join(' · '),
         end: button('', 'close', () => ui.call('StopMirror', '(s)', m.app), 'danger', 'Encerrar')}));
-    if (!mirrors.some(m => m.app === ''))
-        rows.push(row(button('Espelhar a tela do celular', 'phone', () => ui.mirror('', ''), 'primary')));
+    if (!mirrors.some(m => m.app === '' || m.app === '@here')) {
+        rows.push(row(button('Espelhar aqui', 'phone', () => ui.mirrorHere(), 'primary'),
+            button('Em janela', '', () => ui.mirror('', ''))));
+    }
     const keys = vbox('link-list');
     for (const line of [KEYS.slice(0, 3), KEYS.slice(3)])
         keys.add_child(row(...line.map(([text, name]) => button(text, '', () => action(ui, name)))));
@@ -322,17 +324,21 @@ function tela(ui) {
 function ajustes(ui) {
     const settings = ui.data('Settings') ?? {};
     const remote = ui.data('Remote') ?? {};
+    const terminal = ui.data('Terminal') ?? {};
     const flag = (key, title, detail) => item({title, detail, end: toggle(!!settings[key], on => ui.setting(key, on), title)});
     const adb = {online: 'Conectada', offline: 'Fora de alcance', never: 'Não pareada', unknown: 'Pareada'}[ui.state?.adb] ?? 'Sem resposta';
     return [
         card('Tela do PC no celular', [item({title: 'Acesso pelo celular', detail: remote.error || 'Só o celular pareado entra',
             end: toggle(!!remote.on, on => ui.setting('remote_access', on), 'Acesso pelo celular')})]),
+        card('Terminal no celular', [item({title: 'Terminal pelo celular',
+            detail: terminal.error || (terminal.client ? `${terminal.client} está com um terminal aberto` : 'Funciona com o PC bloqueado'),
+            end: toggle(!!terminal.on, on => ui.setting('terminal_access', on), 'Terminal pelo celular')})]),
         card('Sincronização', [
             flag('auto_clipboard', 'Enviar o que eu copiar', 'PC → celular, sozinho'),
             flag('sync_dnd', 'Não perturbe junto com o PC', 'Usa a Depuração por Wi-Fi'),
         ]),
         card('Este celular', [
-            item({title: 'KDE Connect', detail: ui.view.name, end: 'Pareado'}),
+            item({title: 'Eltob Link', detail: ui.view.name, end: 'Pareado'}),
             item({title: 'Depuração por Wi-Fi', detail: 'Tela, apps e chamadas', end: adb}),
             row(button('Parear', '', () => ui.openWindow('pareamento')), button('Diagnosticar', '', () => ui.openWindow('ajustes'))),
         ]),
@@ -350,5 +356,5 @@ export const PANES = {
     arquivos: {build: arquivos, keys: ['Files']},
     apps: {build: apps, keys: ['Desk', 'Mirror'], open: ui => adbReady(ui) && !ui.data('Desk')?.apps?.length && action(ui, 'apps')},
     tela: {build: tela, keys: ['Desk', 'Mirror']},
-    ajustes: {build: ajustes, keys: ['Settings', 'Remote', 'State']},
+    ajustes: {build: ajustes, keys: ['Settings', 'Remote', 'Terminal', 'State']},
 };

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Eltob Link
-Comment=Celular Android no PC, pelo KDE Connect
+Comment=Celular Android no PC
 Exec=/usr/bin/python3 "@DEST@/app/eltob-link"
 Icon=phone-symbolic
 Categories=Utility;

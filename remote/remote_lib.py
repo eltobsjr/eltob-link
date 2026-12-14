@@ -9,7 +9,7 @@ import unicodedata
 from pathlib import Path
 
 PORT = 1764                     # dentro da faixa do KDE Connect, já liberada no firewall dele
-CONFIG, VIDEO, ERROR = b'C', b'V', b'E'
+CONFIG, VIDEO, AUDIO, ERROR = b'C', b'V', b'A', b'E'
 INPUT = b'I'
 MAX_INPUT = 64 * 1024           # o celular só manda eventos curtos
 BUTTONS = {'left': 0x110, 'right': 0x111, 'middle': 0x112}   # códigos evdev
@@ -39,6 +39,36 @@ class Reader:
             kind, payload = bytes(self.buffer[:1]), bytes(self.buffer[5:5 + size])
             del self.buffer[:5 + size]
             yield kind, payload
+
+
+class Bitrate:
+    """Quanto do bitrate máximo usar, conforme o quanto os quadros esperam para sair.
+
+    Fila crescendo é rede (ou celular) que não acompanha: desce depressa. Com folga, sobe devagar.
+    """
+    FLOOR, SLOW, QUICK, CALM = 0.15, 0.15, 0.05, 3
+
+    def __init__(self):
+        self.factor, self.worst, self.dropped, self.calm = 1.0, 0.0, False, 0
+
+    def waited(self, seconds):
+        self.worst = max(self.worst, seconds)
+
+    def drop(self):
+        self.dropped = True
+
+    def update(self):
+        """Chamado a cada segundo; devolve a fração nova, de FLOOR a 1."""
+        if self.dropped or self.worst > self.SLOW:
+            self.factor, self.calm = max(self.FLOOR, self.factor * 0.7), 0
+        elif self.worst < self.QUICK:
+            self.calm += 1
+            if self.calm >= self.CALM:
+                self.factor, self.calm = min(1.0, self.factor * 1.15), 0
+        else:
+            self.calm = 0
+        self.worst, self.dropped = 0.0, False
+        return self.factor
 
 
 def config_dir():

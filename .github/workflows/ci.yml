@@ -1,0 +1,20 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pc:
+    runs-on: ubuntu-latest
+    container: fedora:44
+    steps:
+      - name: Dependências
+        run: >
+          dnf install -y git make nodejs ruff openssl tmux dbus-daemon python3-gobject gtk4 libadwaita
+          gstreamer1 gstreamer1-plugins-base
+      - uses: actions/checkout@v4
+      - run: make check
+      - run: make lint
+      - run: make test

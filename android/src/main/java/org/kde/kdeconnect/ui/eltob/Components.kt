@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.kde.kdeconnect.ui.compose.Eltob
@@ -119,11 +121,13 @@ fun EltobButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), kind
     Button(
         onClick, modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = background, contentColor = foreground),
+        // três botões lado a lado: com a folga padrão (24 dp) «Próxima» quebrava em duas linhas
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
     ) {
         icon?.let {
             Icon(painterResource(it), null, Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

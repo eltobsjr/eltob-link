@@ -21,12 +21,24 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 Última verificação (2026-12-14): `make check`, `make lint`, `make test` (119 testes Python e 9 de Node), `make apk` e o rig sem erro.
 
+## Ligado neste PC (2026-12-14)
+
+Acesso pelo celular, Terminal pelo celular e envio automático do que se copia; extensão `link@eltobsjr.github.io` habilitada; aviso privado de falhas ligado no GitHub. No app, o «Som» da Tela do PC vem desligado: tocar uma vez, ele lembra.
+
 ## Próximos passos
 
-1. **Sair da sessão e entrar de novo** (extensão com identificador novo). Se o ícone não voltar: `gnome-extensions enable link@eltobsjr.github.io`.
-2. Testar **Espelhar aqui**, o **som** e a **Tela do PC** (lista em [TELA-DO-PC.md](TELA-DO-PC.md)); depois, o Terminal (lista «A confirmar» de [TERMINAL.md](TERMINAL.md)).
-3. No GitHub, ligar **Private vulnerability reporting** (o `SECURITY.md` aponta para ele). Só então divulgar.
+1. **Sair da sessão e entrar de novo** (identificador novo da extensão; o serviço também passa a rodar o código novo).
+2. Testar **Espelhar aqui**, o **som** e a **Tela do PC** (lista em [TELA-DO-PC.md](TELA-DO-PC.md)) e o Terminal (lista «A confirmar» de [TERMINAL.md](TERMINAL.md)).
+3. Só então divulgar. Faltam capturas do Espelhar aqui no README, e uma primeira versão marcada (tag e release) ajudaria quem chega.
 4. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
+
+## Armadilhas já conhecidas
+
+- O `openh264enc` só respeita o bitrate com `enable-frame-skip=true`.
+- O pop-up do Shell fica acima de qualquer janela: não dá para pôr uma janela dentro dele (por isso o `dock.js` desenha em volta).
+- No GNOME 50, `addChrome` não aceita `affectsInputRegion`.
+- `ruff`: script sem extensão só é conferido se `extend-include` tiver o caminho (`adb/link-adb`), não o nome solto.
+- O CI roda num Fedora sem rede local: os testes de espelhamento por adb são pulados lá; rode `make test` aqui.
 
 ## Diferenças para o desenho e lacunas
 

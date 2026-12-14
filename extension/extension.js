@@ -9,6 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {DOCK_APP, Dock} from './dock.js';
 import {TABS, mayShare, view} from './model.js';
 import {PANES} from './tabs.js';
 import {button, card, hbox, icon, label, paragraph, row, vbox} from './widgets.js';
@@ -36,6 +37,11 @@ class LinkIndicator extends PanelMenu.Button {
         this._later = 0;
         this.chat = null;               // conversa aberta: {thread, number, name}
         this.files = [];                // anexos da mensagem
+        this._dock = new Dock(this, {
+            name: () => this.view?.name || 'Celular',
+            stop: () => this._call('StopMirror', new GLib.Variant('(s)', [DOCK_APP])),
+            key: name => this._call('Action', new GLib.Variant('(sas)', [name, []])),
+        });
 
         const bar = new St.BoxLayout({style_class: 'panel-status-menu-box'});
         this._barIcon = icon('phone', 18);
@@ -387,6 +393,12 @@ class LinkIndicator extends PanelMenu.Button {
         this._call('Mirror', new GLib.Variant('(ss)', [app, name]));
     }
 
+    // «Espelhar aqui»: a tela encaixada no lugar do popup (dock.js)
+    mirrorHere() {
+        this.mirror(DOCK_APP, 'Ao lado da barra');
+        Main.notify('Eltob Link', 'Abrindo a tela do celular…');
+    }
+
     paste() {
         this._paste();
     }
@@ -456,6 +468,7 @@ class LinkIndicator extends PanelMenu.Button {
     destroy() {
         this._watchClipboard(false);
         this._cancel.cancel();
+        this._dock.destroy();
         if (this._later)
             GLib.source_remove(this._later);
         this._later = 0;

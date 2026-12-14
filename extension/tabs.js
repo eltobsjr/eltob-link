@@ -299,8 +299,10 @@ function tela(ui) {
     const mirrors = ui.data('Mirror') ?? [];
     const rows = mirrors.map(m => item({title: m.label || 'Tela inteira', detail: [m.text, m.hint].filter(Boolean).join(' · '),
         end: button('', 'close', () => ui.call('StopMirror', '(s)', m.app), 'danger', 'Encerrar')}));
-    if (!mirrors.some(m => m.app === ''))
-        rows.push(row(button('Espelhar a tela do celular', 'phone', () => ui.mirror('', ''), 'primary')));
+    if (!mirrors.some(m => m.app === '' || m.app === '@here')) {
+        rows.push(row(button('Espelhar aqui', 'phone', () => ui.mirrorHere(), 'primary'),
+            button('Em janela', '', () => ui.mirror('', ''))));
+    }
     const keys = vbox('link-list');
     for (const line of [KEYS.slice(0, 3), KEYS.slice(3)])
         keys.add_child(row(...line.map(([text, name]) => button(text, '', () => action(ui, name)))));

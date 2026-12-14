@@ -269,6 +269,13 @@ class ServiceTest(unittest.TestCase):
         self.wait(lambda: self.prop('Mirror'), 10)
         self.link('StopMirror', '(s)', '')
         self.wait(lambda: self.prop('Mirror') == [])
+        # «aqui» e «em janela» são a mesma tela: um troca o outro
+        self.link('Mirror', '(ss)', '', '')
+        self.wait(lambda: self.prop('Mirror'), 10)
+        self.link('Mirror', '(ss)', '@here', 'Ao lado da barra')
+        self.wait(lambda: [m['app'] for m in self.prop('Mirror')] == ['@here'], 10)
+        self.link('StopMirror', '(s)', '@here')
+        self.wait(lambda: self.prop('Mirror') == [])
 
     def test_ring_refused_when_away(self):
         self.fake(isReachable=False)

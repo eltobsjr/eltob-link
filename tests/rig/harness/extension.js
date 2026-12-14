@@ -112,6 +112,19 @@ export default class Harness extends Extension {
         set('isPaired', 'b', true);
         set('isReachable', 'b', true);
         set('charge', 'i', 78);
+        // «Espelhar aqui»: uma janela de mentira com o título do scrcpy encaixado
+        launcher.spawnv(['/usr/bin/python3', '-c', [
+            'import gi; gi.require_version("Gtk", "4.0"); from gi.repository import Gtk, GLib',
+            'w = Gtk.Window(title="Eltob Link aqui", decorated=False, default_width=360, default_height=780)',
+            'w.set_child(Gtk.Label(label="tela do celular")); w.present()',
+            'GLib.timeout_add_seconds(4, lambda: exit())', 'GLib.MainLoop().run()'].join('\n')]);
+        await wait(2500);
+        await snap(`${dir}/espelhar-aqui.png`);
+        const docked = global.get_window_actors().map(a => a.meta_window).find(w => w.get_title() === 'Eltob Link aqui');
+        const rect = docked?.get_frame_rect();
+        L('encaixada', rect ? `${rect.x},${rect.y} ${rect.width}x${rect.height} acima ${docked.is_above()}` : 'não abriu');
+        await wait(3000);
+        L('painel sumiu', link._dock._window === null && link._dock._head === null);
         await window('inicio', 'janela-inicio');
         await window('ajustes', 'janela-ajustes');
         set('isPaired', 'b', false);

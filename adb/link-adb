@@ -587,6 +587,9 @@ class _Fail(Exception):
         self.code, self.detail, self.details = code, detail, details
 
 
+DOCK_TITLE = "Eltob Link aqui"      # a extensão reconhece a janela por ele (dock.js)
+
+
 def scrcpy_cmd(a, serial, rec):
     cmd = [lib.scrcpy_path(), "-s", serial]
     if a.max_size > 0:
@@ -601,6 +604,9 @@ def scrcpy_cmd(a, serial, rec):
     if a.app:
         cmd += ["--new-display", f"--start-app={a.app}", "--no-vd-destroy-content"]
         title = f"{a.app_label or a.app} — {title}"
+    if a.docked:
+        title = DOCK_TITLE
+        cmd.append("--window-borderless")
     cmd.append(f"--window-title={title}")
     if not a.audio:
         cmd.append("--no-audio")
@@ -1143,6 +1149,7 @@ def build_parser():
     m.add_argument("--fullscreen", action="store_true")
     m.add_argument("--always-on-top", action="store_true")
     m.add_argument("--stay-awake", action="store_true")
+    m.add_argument("--docked", action="store_true")
     m.add_argument("--max-size", type=int, default=1280)
     m.add_argument("--max-fps", type=int, default=60)
     m.add_argument("--bit-rate", type=int, default=8)

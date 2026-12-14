@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from gi.repository import Gio, GLib
+from gi.repository import Gio
 
 from .adb import Run, data_dir
 
@@ -20,6 +20,7 @@ ACTIONS = {'back', 'home', 'recents', 'power', 'wakeup', 'volume-up', 'volume-do
            'next', 'previous', 'answer', 'hangup', 'camera', 'screenshot', 'pull-photo', 'apps', 'call',
            'calllog', 'dnd', 'hotspot', 'helper'}
 HELPER = Path(__file__).resolve().parents[2] / 'helper.apk'
+HERE = '@here'                  # «Espelhar aqui»: a tela inteira encaixada na barra
 FLAGS = ('audio', 'turn_screen_off', 'free_resize', 'fullscreen', 'always_on_top', 'stay_awake', 'gpu_safe')
 
 
@@ -29,9 +30,13 @@ def settings_file():
 
 def mirror_args(settings, app='', label=''):
     args = ['mirror', '--no-auto-pair']
-    if app:
+    flags = [f for f in FLAGS if settings[f]]
+    if app == HERE:             # a extensão posiciona a janela: nada que mude o tamanho dela
+        args += ['--docked']
+        flags = [f for f in flags if f not in ('fullscreen', 'free_resize', 'always_on_top')]
+    elif app:
         args += ['--app', app, '--app-label', label or app]
-    args += ['--' + f.replace('_', '-') for f in FLAGS if settings[f]]
+    args += ['--' + f.replace('_', '-') for f in flags]
     args += ['--max-size', str(settings['max_size']), '--max-fps', str(settings['max_fps']),
              '--bit-rate', str(settings['bit_rate']), '--render-driver', settings['render_driver']]
     args += (['--memory-limit', str(settings['memory_limit'])] if settings['resource_limits']
@@ -103,6 +108,8 @@ class Desk:
     def mirror(self, app='', label=''):
         if app in self.mirrors:
             return
+        if app in ('', HERE):          # a tela do celular só se espelha uma vez: troca de lugar
+            self.stop_mirror(HERE if app == '' else '')
         info = {'app': app, 'label': label, 'state': 'searching', 'text': 'Procurando o celular…', 'hint': ''}
         self._spawn_mirror(info, [] if self.scope_broken else scope_prefix(self.settings))
 

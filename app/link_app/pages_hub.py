@@ -1,6 +1,5 @@
 """As seções que juntam várias páginas (Conversas, Arquivos e fotos), o Celular e o Este PC."""
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -13,7 +12,7 @@ from . import model
 from .pages import Page, columns
 from .pages_desk import action
 from .pages_phone import entry
-from .widgets import avatar, badge, box, button, buttons, card, clear, clickable, grow, label, row, two_lines
+from .widgets import avatar, box, button, buttons, card, clear, clickable, grow, label, row, two_lines
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'remote'))
 import terminal_lib as term  # noqa: E402
@@ -133,7 +132,7 @@ class Phone(Page):
             self.mirrors.append(two_lines(m['label'] or 'Tela inteira', ' · '.join(filter(None, [m['text'], m['hint']])),
                                           button('Encerrar', lambda a=m['app']: self.app.client.call('StopMirror', '(s)', a),
                                                  'danger', valign=Gtk.Align.CENTER)))
-        full = any(m['app'] == '' for m in mirrors)
+        full = any(m['app'] in ('', '@here') for m in mirrors)
         if not full:
             self.mirrors.append(button('Espelhar a tela', lambda: self.app.mirror(), 'primary', icon='phone-symbolic'))
         self.status.set_label('Espelhando numa janela' if mirrors else 'Parada')

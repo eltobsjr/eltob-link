@@ -165,7 +165,7 @@ remote/     tela, terminal e controle no celular   scripts/  cores e instalaçã
 
 Para contribuir, leia [CONTRIBUTING.md](CONTRIBUTING.md). Falha de segurança: [SECURITY.md](SECURITY.md).
 
-> Projeto pessoal e novo: parte das funções ainda não foi exercitada em uso real. A segunda tela e o controle de jogo, em particular, ainda não foram testados com um celular de verdade.
+> Projeto pessoal e novo: parte das funções ainda não foi exercitada em uso real.
 
 ## Créditos e licença
 

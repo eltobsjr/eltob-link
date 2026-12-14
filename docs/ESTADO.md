@@ -25,7 +25,7 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 Acesso pelo celular, Terminal pelo celular e envio automático do que se copia; extensão `link@eltobsjr.github.io` habilitada; aviso privado de falhas ligado no GitHub. No app, o «Som» da Tela do PC vem desligado: tocar uma vez, ele lembra.
 
-Depois disso, no branch `terminal-em-todos`: **«Todos os terminais»** (cada terminal novo abre no `tmux`) e **«Ver aqui»** (terminal dentro da janela), em [TERMINAL.md](TERMINAL.md). A lateral da janela voltou aos 232 px do desenho.
+Depois disso, direto na `main`: **«Todos os terminais»** (cada terminal novo abre no `tmux`) e **«Ver aqui»** (terminal dentro da janela), em [TERMINAL.md](TERMINAL.md). A lateral da janela voltou aos 232 px do desenho.
 
 ## Próximos passos
 

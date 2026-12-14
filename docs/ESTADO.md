@@ -71,7 +71,7 @@ Atualizar o app no celular: `make apk` e `adb install -r android/build/outputs/a
 | `~/.local/share/eltob-link-dev/antigo-ajudante/` | o app auxiliar que o app novo substituiu |
 | `~/.config/eltob-link/`, `~/.local/state/eltob-link/` | ajustes, estado e logs |
 
-Fora do projeto, também mudou: a `eltob-sidebar` e o `~/.config/eltob-theme/apply.py` conhecem o Eltob Link; o `kde-connect` está instalado e liberado no firewall. O repositório `eltobsjr/celular-indicator` está arquivado no GitHub. No celular, o app oficial do KDE Connect está desativado (`adb shell pm enable org.kde.kdeconnect_tp` religa).
+Fora do projeto, também mudou: a `eltob-sidebar` e o `~/.config/eltob-theme/apply.py` conhecem o Eltob Link; o `kde-connect` está instalado e liberado no firewall. O repositório `eltobsjr/celular-indicator` foi apagado do GitHub em 2026-12-13; o histórico está na cópia em `backup/`. No celular, o app oficial do KDE Connect está desativado (`adb shell pm enable org.kde.kdeconnect_tp` religa).
 
 ## Se algo não funcionar
 

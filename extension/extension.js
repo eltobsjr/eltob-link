@@ -12,6 +12,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {DOCK_APP, Dock} from './dock.js';
 import {TABS, mayShare, view} from './model.js';
 import {PANES} from './tabs.js';
+import {Tema} from './tema.js';
 import {button, card, hbox, icon, label, paragraph, row, vbox} from './widgets.js';
 
 const BUS = 'io.github.eltobsjr.Link';
@@ -488,6 +489,7 @@ class LinkIndicator extends PanelMenu.Button {
 
 export default class EltobLinkExtension extends Extension {
     enable() {
+        this._tema = new Tema('link');
         this._indicator = new Indicator();
         Main.panel.addToStatusArea(this.uuid, this._indicator);
     }
@@ -495,5 +497,7 @@ export default class EltobLinkExtension extends Extension {
     disable() {
         this._indicator.destroy();
         this._indicator = null;
+        this._tema.destroy();
+        this._tema = null;
     }
 }

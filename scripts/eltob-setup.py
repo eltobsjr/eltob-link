@@ -9,13 +9,7 @@
 Só usa a biblioteca padrão do Python 3. Sem terminal interativo (ou com --yes) usa o
 tema salvo ou o padrão e não altera nenhuma opção.
 """
-import argparse
-import json
-import os
-import re
-import subprocess
-import sys
-import tempfile
+import argparse, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -80,14 +74,44 @@ def theme_values(theme):
     out.update({f'radius.{k}': v for k, v in geo['radius'].items()}, menu_width=geo['menu_width'])
     return out, rgb
 
-def render_css(template, theme, title):
-    vals, rgb = theme_values(theme)
+def fill(template, vals, rgb):
     def sub(m):
         key = m.group(1)
         if key.endswith('.rgb'): return rgb[key[:-4]]
         if key not in vals: raise SystemExit(f'token desconhecido no template: {{{{{key}}}}}')
         return str(vals[key])
-    body = re.sub(r'\{\{([\w.]+)\}\}', sub, template)
+    return re.sub(r'\{\{([\w.]+)\}\}', sub, template)
+
+def scope(css, root):
+    """Põe `root` na frente de cada seletor: o tema só vale quando a raiz da tela tem essa classe."""
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    out = []
+    for sel, body in re.findall(r'([^{}]+)\{([^{}]*)\}', css):
+        body = ' '.join(body.split())
+        if body:
+            out.append(', '.join(f'{root} {s.strip()}' for s in sel.split(',') if s.strip()) + ' { ' + body + ' }')
+    return '\n'.join(out) + '\n'
+
+def split_themes(template):
+    """`/* @tema nome */ ... /* @fim */` são regras só daquele tema; o resto vale para todos."""
+    only = {}
+    def cut(m):
+        only[m.group(1)] = only.get(m.group(1), '') + m.group(2)
+        return ''
+    return re.sub(r'/\* @tema (\w+) \*/(.*?)/\* @fim \*/\n?', cut, template, flags=re.S), only
+
+def render_css(template, theme, title):
+    vals, rgb = theme_values(theme)
+    ident = re.search(r'/\* @id ([\w-]+) \*/\n?', template)
+    template = re.sub(r'/\* @id [\w-]+ \*/\n?', '', template)
+    common, only = split_themes(template)
+    body = fill(common, vals, rgb)
+    if ident:
+        for name, extra in DATA.get('themes', {}).items():
+            tv = dict(vals, **extra['colors'])
+            tv.update(ok=tv['green'], warn=tv['yellow'], crit=tv['red'], off=tv['subtext0'], accent_press=mix(tv['accent'], tv['base'], .18))
+            trgb = {k: ', '.join(map(str, hex_rgb(v))) for k, v in tv.items() if isinstance(v, str) and re.fullmatch(r'#[0-9a-fA-F]{6}', v)}
+            body += f"\n/* ==== tema {extra['label']} ==== */\n" + scope(fill(common + only.get(name, ''), tv, trgb), f'.tema-{name}-{ident.group(1)}')
     mode = 'destaque do GNOME (fixado na instalação)' if theme.get('follow_system_accent') else theme['accent']
     head = (f"/* {title} — gerado pelo instalador (eltob-setup.py).\n"
             f"   Paleta: {DATA['palettes'][theme['palette']]['label']} · destaque: {mode}.\n"
@@ -133,6 +157,7 @@ class Ui:
             if not raw: return default
             if raw in ('s', 'sim', 'y', 'yes'): return True
             if raw in ('n', 'nao', 'não', 'no'): return False
+            self.say('   Responda s ou n.')
     def text(self, title, default, check=None):
         if not self.on: return default
         while True:
@@ -208,9 +233,8 @@ def cmd_ask(a):
                 ch = [(c[0], c[1], None) for c in q['choices']]
                 val = ui.pick(q['label'], ch, cur if cur in [c[0] for c in ch] else ch[0][0])
             elif kind == 'int':
-                # o validador é usado na hora, antes de o laço andar
                 val = int(ui.text(q['label'] + (f" ({q['min']}–{q['max']})" if 'min' in q else ''), str(cur),
-                                  lambda v: v.lstrip('-').isdigit() and q.get('min', -10**9) <= int(v) <= q.get('max', 10**9)))  # noqa: B023
+                                  lambda v: v.lstrip('-').isdigit() and q.get('min', -10**9) <= int(v) <= q.get('max', 10**9)))
             elif kind == 'strv':
                 val = [s.strip() for s in ui.text(q['label'] + ' (separe por vírgula)', ', '.join(cur or []) or '', None).split(',') if s.strip()]
             else: val = ui.text(q['label'], str(cur or ''))

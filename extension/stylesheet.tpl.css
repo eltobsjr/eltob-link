@@ -1,3 +1,4 @@
+/* @id link */
 /* Padrão Eltob da barra lateral. O St não lê var(): os tokens são trocados pelo eltob-setup.py. */
 .link-bar-icon { icon-size: 18px; }
 .link-bar-value { font-family: "JetBrains Mono"; font-size: 13px; font-weight: 700; font-feature-settings: "tnum"; color: {{text}}; }

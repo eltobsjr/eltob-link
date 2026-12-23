@@ -32,7 +32,7 @@ Sem o adb, os botões dele aparecem desligados com o motivo, e o resto continua 
 
 ## Design
 
-Fonte: `tokens.json` do Padrão Eltob e `~/.config/eltob-theme/apply.py`. Nenhum hex no código.
+Fonte: temas e modelos de `~/dev/linux/eltob-ui` (antes, `tokens.json` e `~/.config/eltob-theme/apply.py`). Nenhum hex no código.
 
 **Barra.** Na ilha de baixo, logo abaixo do WhatsApp e acima do ⋯ (`HANDLE_GROUP` da `eltob-sidebar`): ícone 18 e, embaixo, a bateria em `bar-value`. Cor só para estado.
 

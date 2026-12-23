@@ -456,13 +456,13 @@ class LinkIndicator extends PanelMenu.Button {
         }
         this._picker.communicate_utf8_async(null, this._cancel, (proc, res) => {
             let files = [];
+            this._picker = null;        // também quando falha: senão o seletor nunca mais abre
             try {
                 const [, out] = proc.communicate_utf8_finish(res);
                 files = (out ?? '').split('\n').filter(f => f.trim());
             } catch (e) {
                 return;
             }
-            this._picker = null;
             if (files.length)
                 chosen(files);
         });

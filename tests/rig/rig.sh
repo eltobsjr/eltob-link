@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GNOME Shell aninhado e isolado: barra lateral real + Eltob Link + KDE Connect falso.
 # Não toca na sessão, no dconf real nem no celular.
-# Depende das extensões listadas em LIST estarem instaladas (é o ambiente do autor). Uso: tests/rig/rig.sh <pasta-de-saída>
+# Depende das extensões listadas em LIST estarem instaladas (é o ambiente do autor). Uso: tests/rig/rig.sh <pasta-de-saída> [moldura|atual]
 set -euo pipefail
 OUT=$(realpath -m "${1:?pasta de saída}"); mkdir -p "$OUT"
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -10,7 +10,7 @@ WORK=$(mktemp -d "${TMPDIR:-/tmp}/eltob-link-rig.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 EXT="$WORK/data/gnome-shell/extensions"; mkdir -p "$EXT/rig-harness@local" "$WORK/config" "$WORK/state"
 
-LIST=(dash-to-panel@jderose9.github.com eltob-sidebar@eltobsjr.gmail.com whatsapp-bridge@eltobsjr.gmail.com claude-usage@eltobsjr.gmail.com eltob-shell@eltobsjr.gmail.com)
+LIST=(dash-to-panel@jderose9.github.com eltob-sidebar@eltobsjr.gmail.com whatsapp-bridge@eltobsjr.gmail.com claude-usage@eltobsjr.gmail.com)
 for e in "${LIST[@]}"; do cp -rL "$SRC/$e" "$EXT/$e"; done
 ELTOB_LINK_NO_VENV=1 ELTOB_LINK_NO_APK=1 XDG_DATA_HOME="$WORK/data" "$ROOT/install.sh" > /dev/null
 rm -f "$WORK/data/eltob-link/last-device.json"   # o rig nunca usa o pareamento real
@@ -32,6 +32,7 @@ v="$HOME/.local/share/eltob-link/venv"
 cp "$ROOT"/tests/rig/harness/* "$EXT/rig-harness@local/"
 dconf dump /org/gnome/shell/extensions/ > "$WORK/ext.dconf"
 dconf dump /org/gnome/desktop/interface/ > "$WORK/iface.dconf"
+mkdir -p "$WORK/config/eltob-theme"; echo "{\"geral\":\"${2:-moldura}\"}" > "$WORK/config/eltob-theme/tema.json"
 ENABLED="[$(printf "'%s'," "${LIST[@]}")'link@eltobsjr.github.io','rig-harness@local']"
 
 cat > "$WORK/run.sh" <<RUN
@@ -57,7 +58,7 @@ gsettings set org.gnome.shell enabled-extensions "$ENABLED"
 ELTOB_LINK_TEST=1 FAKE_SFTP="$WORK/sftp" python3 "$ROOT/tests/fake_kdeconnectd.py" '{"abc": {"name": "Galaxy A55", "isReachable": true, "isPaired": true, "charge": 78, "isCharging": false, "cellularNetworkType": "5G", "cellularNetworkStrength": 4}}' &
 FAKE=\$!
 sleep 1
-CLAUDE_USAGE_DEMO=1 RIG_DIR="$OUT" timeout 220 gnome-shell --headless --wayland --wayland-display=eltob-link-rig --no-x11 --virtual-monitor 1280x900 || true
+CLAUDE_USAGE_DEMO=1 RIG_TELA=eltob-link-rig-${2:-moldura} RIG_DIR="$OUT" timeout 220 gnome-shell --headless --wayland --wayland-display=eltob-link-rig-${2:-moldura} --no-x11 --virtual-monitor 1280x900 || true
 kill \$FAKE 2>/dev/null || true
 RUN
 env -u DISPLAY -u WAYLAND_DISPLAY GDK_BACKEND=wayland XDG_DATA_HOME="$WORK/data" \

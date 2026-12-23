@@ -23,6 +23,10 @@ function fake(method, args) {
 const set = (key, type, value) => fake('Set', new GLib.Variant('(ssv)', ['abc', key, new GLib.Variant(type, value)]));
 const post = (...a) => fake('Post', new GLib.Variant('(sssss)', ['abc', ...a]));
 
+// tudo o que dá para clicar ou digitar: a lista tem de ser a mesma em todos os temas
+const controles = a => [...a.can_focus || a.reactive && a.accessible_name ? [`${a.constructor.name}:${a.accessible_name || a.hint_text || ''}`] : [],
+    ...a.get_children().flatMap(controles)];
+
 export default class Harness extends Extension {
     enable() {
         this._run().catch(e => L('ERRO', e, e.stack));
@@ -36,6 +40,7 @@ export default class Harness extends Extension {
             await wait(1800);
             await snap(`${dir}/popup-${name}.png`);
             L('ok', `popup-${name}`, link.menu.box.width, link.menu.box.height);
+            L('controles', name, controles(link.menu.box).join(' | '));
         };
         link.menu.open(false);
         for (const id of ['avisos', 'mensagens', 'ligar', 'fotos', 'arquivos', 'apps', 'tela', 'ajustes']) {
@@ -101,7 +106,7 @@ export default class Harness extends Extension {
         // a janela, no display do shell isolado
         const app = GLib.build_filenamev([GLib.get_user_data_dir(), 'eltob-link', 'app', 'eltob-link']);
         const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.NONE});
-        launcher.setenv('WAYLAND_DISPLAY', 'eltob-link-rig', true);
+        launcher.setenv('WAYLAND_DISPLAY', GLib.getenv('RIG_TELA'), true);
         const open = page => launcher.spawnv(['/usr/bin/python3', app, '--page', page]);
         const window = async (page, name) => {
             open(page);

@@ -65,7 +65,7 @@ class Window(Adw.ApplicationWindow):
             'chamadas': self.calls, 'fotos': pages_media.Photos(self), 'arquivos': pages_media.Files(self),
             'apps': pages_desk.Apps(self), 'tela': pages_desk.PhoneScreen(self), 'controles': pages_desk.Controls(self),
             'segunda': pages_hub.SecondScreen(self), 'jogo': pages_hub.GamepadPage(self),
-            'terminal': pages_hub.TerminalPage(self), 'ajustes': settings, 'pareamento': pages.Pairing(self)}
+            'terminal': pages_hub.TerminalPage(self), 'som': pages_hub.SpeakerPage(self), 'ajustes': settings, 'pareamento': pages.Pairing(self)}
         self.drawn = {}           # página -> dados com que foi desenhada
         self.asked = None         # página para a qual os dados já foram pedidos
         self.result_seq = None
@@ -125,7 +125,7 @@ class Window(Adw.ApplicationWindow):
         state = self.state
         client = self.client
         used = [(name, int(bool((client.get(key) or {}).get('client'))))
-                for name, key in (('segunda', 'Remote'), ('jogo', 'Gamepad'), ('terminal', 'Terminal'))]
+                for name, key in (('segunda', 'Remote'), ('jogo', 'Gamepad'), ('terminal', 'Terminal'), ('som', 'Speaker'))]
         for name, value in (('avisos', (state or {}).get('notification_count', 0)), *used):
             self.counts[name].set_label(str(value))
             self.counts[name].set_visible(bool(value))

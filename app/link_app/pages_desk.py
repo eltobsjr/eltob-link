@@ -72,7 +72,7 @@ class PhoneScreen(Page):
         if not self.need_adb():
             return
         app = self.app
-        mirrors = app.client.get('Mirror') or []
+        mirrors = [m for m in app.client.get('Mirror') or [] if m['app'] != '@sound']      # o som tem página própria
         state = label('Espelhando' if mirrors else 'Parada', 'link-meta', halign=Gtk.Align.CENTER)
         face = box(Gtk.Image(icon_name='phone-symbolic', pixel_size=32), state, css='link-screen')
         face.get_first_child().set_vexpand(True)

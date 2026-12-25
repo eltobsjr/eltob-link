@@ -8,7 +8,7 @@ Cabeçalho do celular, nove ícones de aba, o nome da aba, o conteúdo (rola) e 
 
 | Aba | Conteúdo |
 |---|---|
-| Início | bateria, sinal, atalhos, mídia do celular, «O celular neste PC», último aviso |
+| Início | bateria, sinal, atalhos, mídia do celular, «O celular neste PC» (com «Som do celular aqui»), último aviso |
 | Avisos | notificações, com responder e dispensar |
 | Mensagens | conversas e a conversa aberta, com envio e anexo |
 | Ligar | teclado, ligar, atender, desligar, histórico e contatos |
@@ -24,7 +24,7 @@ Sem o celular ao alcance, as abas somem e ficam o motivo e o botão para resolve
 
 ## Janela (1100×700)
 
-À esquerda, sempre à vista: o cartão do celular (nome, rede, bateria, «Enviar» e «Tocar») e o menu, uma página por função. O número em «Notificações» são os avisos; nas três páginas de «PC no celular», o 1 marca que o celular está usando aquilo agora. Desenho: https://claude.ai/artifact/KCDWjBD2AVGm8LEzT6Ucsj.
+À esquerda, sempre à vista: o cartão do celular (nome, rede, bateria, «Enviar» e «Tocar») e o menu, uma página por função. O número em «Notificações» são os avisos; nas quatro páginas de «PC no celular», o 1 marca que o celular está usando aquilo agora. Desenho: https://claude.ai/artifact/KCDWjBD2AVGm8LEzT6Ucsj.
 
 | Grupo | Página | Conteúdo |
 |---|---|---|
@@ -40,11 +40,12 @@ Sem o celular ao alcance, as abas somem e ficam o motivo e o botão para resolve
 | PC no celular | Tela e 2ª tela | o acesso, espelhar × estender, Tailscale, posição do monitor |
 | | Controle de jogo | o acesso, quem está jogando, passo a passo, teste dos botões |
 | | Terminal | o acesso, «Todos os terminais», sessões e a escolhida dentro da janela |
+| | Caixa de som | o acesso, quem está tocando e o atraso, «Tocar aqui» para o som do celular, a conexão |
 | (embaixo) | Ajustes | Conexão, Sincronização, Espelhamento, Proteções |
 
 Os nomes das abas do pop-up e os antigos (`conversas`, `celular`, `pc`) continuam valendo em `--page`: `model.route` leva cada um à página certa.
 
-O teste dos botões lê `GamepadState`, que o `link-gamepad` publica quando um botão muda (o analógico, até 10 vezes por segundo); o pop-up ignora essa propriedade.
+O teste dos botões lê `GamepadState`, que o `link-gamepad` publica quando um botão muda (o analógico, até 10 vezes por segundo); o pop-up ignora essa propriedade. O mesmo vale para `SpeakerState`, o atraso da caixa de som.
 
 ## No código
 

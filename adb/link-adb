@@ -6,6 +6,7 @@ Subcomandos:
                          traduzindo os erros dele; um watchdog encerra o scrcpy se ele
                          passar dos limites de memória/CPU ou se a extensão morrer.
   action NOME [opções]   ações curtas via adb (voltar, início, captura, enviar arquivo…)
+  sound [opções]         toca o som do celular neste PC (USB, Wi-Fi ou Bluetooth)
   diagnose               verifica PC, rede, adb e celular e explica o que está errado
 
 Mensagens (uma por linha):
@@ -28,6 +29,7 @@ from link_adb.connect import SEARCH_TIMEOUT  # noqa: E402
 from link_adb.mirror import cmd_mirror, cmd_pair  # noqa: E402
 from link_adb.monitor import cmd_diagnose, cmd_presence, cmd_watch  # noqa: E402
 from link_adb.runtime import LOG, Stopped, cleanup, emit_error, emit_state  # noqa: E402
+from link_adb.sound import cmd_sound  # noqa: E402
 
 
 def build_parser():
@@ -58,6 +60,15 @@ def build_parser():
     m.add_argument("--memory-limit", type=int, default=1024, help="MB (0 = sem limite)")
     m.add_argument("--cpu-limit", type=float, default=3.0, help="núcleos (0 = sem limite)")
     m.add_argument("--search-timeout", type=int, default=SEARCH_TIMEOUT)
+    so = sub.add_parser("sound")
+    so.add_argument("--link", default="auto", choices=["auto", "usb", "wifi", "bluetooth"])
+    so.add_argument("--name", help="nome do celular no Bluetooth (padrão: o último conectado)")
+    so.add_argument("--serial")
+    so.add_argument("--gpu-safe", action="store_true")
+    so.add_argument("--video-driver", default="auto")
+    so.add_argument("--memory-limit", type=int, default=1024)
+    so.add_argument("--cpu-limit", type=float, default=3.0)
+    so.add_argument("--search-timeout", type=int, default=SEARCH_TIMEOUT)
     pa = sub.add_parser("pair")
     pa.add_argument("--pair-code", help="código de 6 dígitos; sem ele, mostra o QR")
     pa.add_argument("--pair-addr")
@@ -89,6 +100,8 @@ def main(argv):
     try:
         if a.cmd == "mirror":
             return cmd_mirror(a)
+        if a.cmd == "sound":
+            return cmd_sound(a)
         if a.cmd == "pair":
             return cmd_pair(a)
         if a.cmd == "action":

@@ -11,7 +11,8 @@ NAV = [
                        ('tela', 'Tela do celular', 'phone-symbolic'), ('controles', 'Controles', 'multimedia-equalizer-symbolic')]),
     ('PC no celular', [('segunda', 'Tela e 2ª tela', 'video-display-symbolic'),
                        ('jogo', 'Controle de jogo', 'input-gaming-symbolic'),
-                       ('terminal', 'Terminal', 'utilities-terminal-symbolic')]),
+                       ('terminal', 'Terminal', 'utilities-terminal-symbolic'),
+                       ('som', 'Caixa de som', 'audio-speakers-symbolic')]),
 ]
 # os nomes das abas do pop-up e os antigos continuam valendo: (página, parte dela)
 ALIASES = {'ligar': ('chamadas', ''), 'sms': ('mensagens', ''), 'conversas': ('mensagens', ''),
@@ -41,6 +42,15 @@ def greeting(hour):
 HELP_ADB = 'Precisa da Depuração por Wi-Fi: faça o pareamento do canal «Tela e chamadas».'
 BADGES = {'connected': ('Conectado', 'ok'), 'no_adb': ('Sem adb', 'warn'), 'offline': ('Offline', 'crit'),
           'no_daemon': ('Erro', 'crit'), 'unknown': ('Erro', 'crit')}
+
+
+LINKS = {'usb': 'USB', 'wifi': 'Wi-Fi', 'bluetooth': 'Bluetooth'}
+
+
+def sound_detail(data):
+    """«Wi-Fi · atraso de 38 ms», com o que o celular já mediu."""
+    ms = (data or {}).get('ms')
+    return ' · '.join(filter(None, [LINKS.get((data or {}).get('link')), f'atraso de {ms} ms' if ms is not None else '']))
 
 
 def status(state):

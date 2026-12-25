@@ -16,12 +16,14 @@ DEFAULTS = {'audio': False, 'turn_screen_off': False, 'stay_awake': True, 'free_
             'render_driver': 'opengl', 'gpu_safe': True, 'resource_limits': True, 'memory_limit': 1024,
             'sync_dnd': False, 'auto_clipboard': False, 'capture_dir': '',
             'remote_access': False, 'terminal_access': False,
-            'gamepad_access': False}
+            'gamepad_access': False, 'speaker_access': False, 'sound_link': 'auto'}
 ACTIONS = {'back', 'home', 'recents', 'power', 'wakeup', 'volume-up', 'volume-down', 'mute', 'play-pause',
            'next', 'previous', 'answer', 'hangup', 'camera', 'screenshot', 'pull-photo', 'apps', 'call',
            'calllog', 'dnd', 'hotspot', 'helper'}
 HELPER = Path(__file__).resolve().parents[2] / 'helper.apk'
 HERE = '@here'                  # «Espelhar aqui»: a tela inteira encaixada na barra
+SOUND = '@sound'                # não é uma tela: o som do celular neste PC
+CHOICES = {'sound_link': ('auto', 'usb', 'wifi', 'bluetooth')}
 FLAGS = ('audio', 'turn_screen_off', 'free_resize', 'fullscreen', 'always_on_top', 'stay_awake', 'gpu_safe')
 
 
@@ -30,6 +32,10 @@ def settings_file():
 
 
 def mirror_args(settings, app='', label=''):
+    limits = (['--memory-limit', str(settings['memory_limit'])] if settings['resource_limits']
+              else ['--memory-limit', '0', '--cpu-limit', '0'])
+    if app == SOUND:
+        return ['sound', '--link', settings['sound_link'], *(['--gpu-safe'] if settings['gpu_safe'] else []), *limits]
     args = ['mirror', '--no-auto-pair']
     flags = [f for f in FLAGS if settings[f]]
     if app == HERE:             # a extensão posiciona a janela: nada que mude o tamanho dela
@@ -40,9 +46,7 @@ def mirror_args(settings, app='', label=''):
     args += ['--' + f.replace('_', '-') for f in flags]
     args += ['--max-size', str(settings['max_size']), '--max-fps', str(settings['max_fps']),
              '--bit-rate', str(settings['bit_rate']), '--render-driver', settings['render_driver']]
-    args += (['--memory-limit', str(settings['memory_limit'])] if settings['resource_limits']
-             else ['--memory-limit', '0', '--cpu-limit', '0'])
-    return args
+    return args + limits
 
 
 def scope_prefix(settings):
@@ -87,7 +91,8 @@ class Desk:
         self.publish_mirror()
 
     def set(self, key, value):
-        if key not in DEFAULTS or type(value) is not type(DEFAULTS[key]):
+        if (key not in DEFAULTS or type(value) is not type(DEFAULTS[key])
+                or value not in CHOICES.get(key, (value,))):
             raise ValueError(f'ajuste inválido: {key}')
         self.settings[key] = value
         path = settings_file()
@@ -111,6 +116,7 @@ class Desk:
             return
         if app in ('', HERE):          # a tela do celular só se espelha uma vez: troca de lugar
             self.stop_mirror(HERE if app == '' else '')
+        label = 'Som do celular' if app == SOUND else label
         info = {'app': app, 'label': label, 'state': 'searching', 'text': 'Procurando o celular…', 'hint': ''}
         self._spawn_mirror(info, [] if self.scope_broken else scope_prefix(self.settings))
 

@@ -113,8 +113,8 @@ class LinkIndicator extends PanelMenu.Button {
     }
 
     _changed(names) {
-        if (names.every(n => n === 'GamepadState'))
-            return;                 // o teste dos botões é só da janela; não redesenha o pop-up
+        if (names.every(n => n === 'GamepadState' || n === 'SpeakerState'))
+            return;                 // o teste dos botões e o atraso do som são só da janela; não redesenham o pop-up
         if (names.includes('State'))
             this._state = this._property('State');
         if (names.includes('Settings'))

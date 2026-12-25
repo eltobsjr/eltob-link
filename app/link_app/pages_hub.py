@@ -1,4 +1,4 @@
-"""Os Ajustes em abas e as três páginas do PC no celular: 2ª tela, controle de jogo e terminal."""
+"""Os Ajustes em abas e as quatro páginas do PC no celular: 2ª tela, controle de jogo, terminal e caixa de som."""
 import json
 import shutil
 import subprocess
@@ -221,6 +221,59 @@ class GamepadPage(Access):
         for name, (widget, css) in self.marks.items():
             widget.set_css_classes([*css, 'on'] if name in down else css)
         self.stick.move(self.knob, 24 + 24 * (state.get('x') or 0), 24 + 24 * (state.get('y') or 0))
+
+
+class SpeakerPage(Access):
+    """Os dois sentidos lado a lado; só um toca por vez."""
+    keys = ('State', 'Speaker', 'SpeakerState', 'Mirror', 'Settings')
+    service, setting = 'Speaker', 'speaker_access'
+    ROUTES = (('auto', 'Automática'), ('usb', 'USB'), ('wifi', 'Wi-Fi'), ('bluetooth', 'Bluetooth'))
+
+    def heading(self):
+        return 'Caixa de som', 'O som do PC no celular, ou o do celular no PC', self.on_badge()
+
+    def build(self):
+        client = self.app.client
+        data = client.get('Speaker') or {}
+        playing = data.get('client')
+        now = two_lines(playing, model.sound_detail(client.get('SpeakerState')) or 'Conectado', badge('Tocando', 'ok'),
+                        Gtk.Image(icon_name='audio-speakers-symbolic', pixel_size=22)) if playing else \
+            label('Nenhum celular tocando agora.', 'link-meta')
+        there = card('Som do PC no celular', now,
+                     two_lines('1. Toque em «Caixa de som»', 'No Início do app'),
+                     two_lines('2. Toque em «Começar»', 'O PC para de tocar e o celular assume'),
+                     two_lines('Volume e saída', 'O celular aparece nas saídas de som do GNOME',
+                               button('Abrir', self.sound_settings, valign=Gtk.Align.CENTER)))
+        here = next((m for m in client.get('Mirror') or [] if m['app'] == '@sound'), None)
+        if here:
+            action = button('Parar', lambda: client.call('StopMirror', '(s)', '@sound'), 'danger')
+        else:
+            action = button('Tocar aqui', lambda: client.call('Mirror', '(ss)', '@sound', ''), 'primary',
+                            icon='audio-speakers-symbolic')
+        text = ' · '.join(filter(None, [here['text'], here['hint']])) if here else 'O celular fica mudo e tudo o que tocar nele sai no PC.'
+        route = (client.get('Settings') or {}).get('sound_link', 'auto')
+        names = [name for _key, name in self.ROUTES]
+        choose = Gtk.DropDown.new_from_strings(names)
+        choose.set_valign(Gtk.Align.CENTER)
+        choose.set_selected([key for key, _name in self.ROUTES].index(route))
+        choose.connect('notify::selected', lambda w, _p: client.call(
+            'SetSetting', '(ss)', 'sound_link', json.dumps(self.ROUTES[w.get_selected()][0])))
+        back = card('Som do celular no PC', label(text, 'link-meta', wrap=True), action,
+                    two_lines('Conexão', 'Vale na próxima vez', choose))
+        routes = card('Qual conexão usar',
+                      two_lines('USB', 'O menor atraso · pede a Depuração USB'),
+                      two_lines('Wi-Fi', 'Atraso baixo · melhor em 5 GHz e perto do roteador'),
+                      two_lines('Bluetooth', 'Atraso maior · bom para música, sem Wi-Fi'))
+        self.body.set_vexpand(True)
+        self.body.append(card('', self.access('Permitir caixa de som', 'Só o celular pareado.', '{} é a caixa de som agora')))
+        self.body.append(buttons(there, back))
+        self.body.append(grow(routes))
+
+    def sound_settings(self):
+        try:
+            Gio.Subprocess.new(['gnome-control-center', 'sound'], Gio.SubprocessFlags.NONE)
+        except GLib.Error as error:
+            self.app.toast(error.message)
 
 
 class TerminalPage(Access):

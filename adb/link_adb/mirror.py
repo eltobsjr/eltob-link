@@ -43,9 +43,10 @@ def scrcpy_cmd(a, serial, rec):
     return cmd
 
 
-def run_scrcpy(a, serial, rec):
+def run_scrcpy(a, serial, rec, cmd=None, marks=("Renderer:", "Texture:"), playing=None):
+    """`cmd`: outro comando do scrcpy (só som); `marks`: o que ele escreve quando começou."""
     step(5, "run")
-    cmd = scrcpy_cmd(a, serial, rec)
+    cmd = cmd or scrcpy_cmd(a, serial, rec)
     env = lib.adb_env()
     if a.gpu_safe:
         env = lib.gpu_safe_env(env)
@@ -78,10 +79,10 @@ def run_scrcpy(a, serial, rec):
         if c and not c[1] and c[0] not in warned:
             warned.add(c[0])
             emit_warning(c[0])
-        if not started and ("Renderer:" in line or "Texture:" in line):
+        if not started and any(mark in line for mark in marks):
             started = True
             step(5, "ok")
-            emit_state("mirroring", rec.get("name") or serial, serial=serial)
+            emit_state("mirroring", playing or rec.get("name") or serial, serial=serial)
     proc.wait()
     rc = proc.returncode
     LOG.write(f"scrcpy saiu com {rc} (motivo: {RT.killed_reason})", sync=True)
@@ -94,8 +95,10 @@ def run_scrcpy(a, serial, rec):
     if code:
         if not started:
             step(5, "fail")
+        if playing and code == "scrcpy_failed":
+            code = "sound_failed"
         return emit_error(code, detail=detail)
-    emit_state("stopped", "Espelhamento encerrado")
+    emit_state("stopped", "Som encerrado" if playing else "Espelhamento encerrado")
     return 0
 
 

@@ -1,4 +1,4 @@
-"""Acesso pelo celular: liga e desliga a Tela do PC, o terminal e o controle de jogo (remote/link-*)."""
+"""Acesso pelo celular: liga e desliga a Tela do PC, o terminal, o controle e a caixa de som (remote/link-*)."""
 import json
 import os
 from pathlib import Path
@@ -8,13 +8,15 @@ from gi.repository import Gio, GLib
 PROGRAM = Path(__file__).resolve().parents[2] / 'remote' / 'link-remote'
 TERMINAL = PROGRAM.with_name('link-terminal')
 GAMEPAD = PROGRAM.with_name('link-gamepad')
+SPEAKER = PROGRAM.with_name('link-speaker')
 
 
 class Remote:
     def __init__(self, publish, name='Remote', program=PROGRAM, variable='LINK_REMOTE',
-                 stopped='O acesso pelo celular parou sozinho'):
+                 stopped='O acesso pelo celular parou sozinho', on_event=None):
         self.publish, self.name, self.program = publish, name, program
         self.variable, self.stopped = variable, stopped
+        self.on_event = on_event            # quem mais quer saber do que o programa conta
         self.proc = None
         self.data = {'on': False, 'client': '', 'error': ''}
 
@@ -62,15 +64,27 @@ class Remote:
                 self._set(client=str(message.get('name', '')))
             elif event == 'gone':
                 self._set(client='')
-                if self.name == 'Gamepad':
-                    self.publish('GamepadState', {})
+                if self.name in ('Gamepad', 'Speaker'):
+                    self.publish(self.name + 'State', {})
             elif event == 'pad':
                 # à parte de «Gamepad»: muda várias vezes por segundo e só a janela olha
                 self.publish(self.name + 'State', {k: message.get(k) for k in ('down', 'x', 'y')})
+            elif event == 'delay':
+                self.publish(self.name + 'State', {k: message.get(k) for k in ('ms', 'link')})
             elif event == 'error':
                 self._set(error=str(message.get('text', '')))
+            if event and self.on_event:
+                self.on_event(event, message)
             self._read(source, proc)
         stream.read_line_async(GLib.PRIORITY_DEFAULT, None, done)
+
+    def tell(self, text):
+        """Uma linha para o programa, se ele estiver rodando."""
+        if self.proc:
+            try:
+                self.proc.get_stdin_pipe().write_all(f'{text}\n'.encode(), None)
+            except GLib.Error:
+                pass                        # saiu agora: a leitura já vai avisar
 
     def _set(self, **values):
         self.data.update(values)

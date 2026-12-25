@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""O celular pareado como caixa de som deste PC.
+
+Enquanto o celular está conectado existe uma saída de som a mais, com o nome dele, e ela vira a
+padrão; ao sair, a de antes volta. O som vai cru (PCM) por USB ou Wi-Fi, com o TLS do KDE Connect, e
+em Opus por Bluetooth. Só existe enquanto o ajuste «Caixa de som» está ligado (o serviço o inicia e o
+encerra). Fala com o serviço por linhas JSON na saída; uma linha «stop» na entrada tira o celular da
+vez, e a entrada fechada encerra tudo.
+"""
+import ctypes
+import json
+import os
+import select
+import signal
+import socket
+import ssl
+import subprocess
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / 'adb')]
+import remote_lib as lib  # noqa: E402
+import speaker_lib as sound  # noqa: E402
+
+NODE = 'eltob_link_celular'
+GRACE = 5                       # segundos com a saída de pé à espera de uma reconexão
+SILENCE = 5                     # sem notícia do celular (ele manda um ping por segundo)
+LOCK = threading.RLock()
+# o PDEATHSIG vale para a thread que cria o filho: esta não termina, a da conexão sim
+SPAWNER = ThreadPoolExecutor(1)
+current = None                  # o celular que está tocando: quem chega depois toma o lugar
+
+
+def emit(event, **data):
+    with LOCK:
+        print(json.dumps({'event': event, **data}), flush=True)
+
+
+def pactl(*args):
+    try:
+        return subprocess.run(['pactl', *args], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f'pactl: {error}', file=sys.stderr)
+        return ''
+
+
+def die_with_parent():
+    ctypes.CDLL('libc.so.6').prctl(1, signal.SIGTERM)       # PR_SET_PDEATHSIG: a saída nunca fica órfã
+
+
+def sweep():
+    """Tira a saída que uma queda do programa tenha deixado para trás."""
+    for line in pactl('list', 'short', 'modules').splitlines():
+        if f'sink_name={NODE} ' in line + ' ':
+            pactl('unload-module', line.split()[0])
+
+
+class Sink:
+    """A saída de som virtual, e o pw-record que lê o que toca nela. O volume do GNOME vale nela.
+
+    É uma saída nula do PipeWire, que tem relógio próprio: uma criada pelo pw-record anda no relógio
+    do alto-falante do PC e perde 20 ms a cada engasgo dele.
+    """
+
+    def __init__(self, name):
+        self.listener, self.fake = None, os.environ.get('LINK_SPEAKER_SOURCE')
+        label = ''.join(c for c in name if c.isalnum() or c in ' -_()').strip() or 'Celular'
+        self.before = '' if self.fake else pactl('get-default-sink')
+        if not self.fake:
+            sweep()
+            # chave própria (application.name): o WirePlumber lembra o volume dela sem misturar com outros
+            pactl('load-module', 'module-null-sink', f'sink_name={NODE}', f'rate={sound.RATE}', 'channels=2',
+                  f"sink_properties='device.description=\"{label}\" device.icon-name=phone "
+                  f"monitor.channel-volumes=true application.name={NODE}'")
+        # sem o stdbuf, o pw-record junta 21 ms antes de escrever; dont-reconnect: nunca passar a ouvir o microfone
+        command = ['sh', '-c', self.fake] if self.fake else [
+            'stdbuf', '-o0', 'pw-record', '--raw', '--rate', str(sound.RATE), '--channels', '2', '--format', 's16',
+            '--latency', '128', '--target', NODE, '-P',
+            f'{{ stream.capture.sink=true node.dont-reconnect=true node.name={NODE}_leitura '
+            f'application.name={NODE}_leitura }}', '-']
+        self.proc = SPAWNER.submit(subprocess.Popen, command, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                                   preexec_fn=die_with_parent).result()
+        threading.Thread(target=self._read, daemon=True).start()
+        if not self.fake:
+            self._default()
+
+    def _default(self):
+        if NODE in pactl('list', 'short', 'sinks'):
+            pactl('set-default-sink', NODE)
+        else:
+            emit('error', text='O PC não conseguiu criar a saída de som do celular.')
+
+    def _read(self):
+        while data := os.read(self.proc.stdout.fileno(), 65536):
+            listener = self.listener
+            if listener:
+                listener.audio(data)
+
+    def alive(self):
+        return self.proc.poll() is None
+
+    def close(self):
+        if not self.fake and self.before and self.before != NODE and pactl('get-default-sink') == NODE:
+            pactl('set-default-sink', self.before)
+        self.proc.terminate()
+        self.proc.wait()
+        if not self.fake:
+            sweep()
+
+
+class Stage:
+    """A saída de som passa de uma conexão para outra sem cair: uma falha de rede não vira susto."""
+
+    def __init__(self):
+        self.sink, self.name, self.timer = None, '', None
+
+    def enter(self, client):
+        with LOCK:
+            if self.timer:
+                self.timer.cancel()
+                self.timer = None
+            if self.sink and (self.name != client.name or not self.sink.alive()):
+                self.sink.close()
+                self.sink = None
+            if not self.sink:
+                self.sink, self.name = Sink(client.name), client.name
+            self.sink.listener = client
+
+    def leave(self, client, wait):
+        with LOCK:
+            if not self.sink or self.sink.listener is not client:
+                return
+            self.sink.listener = None
+            if wait:
+                self.timer = threading.Timer(GRACE, self.close)
+                self.timer.daemon = True
+                self.timer.start()
+            else:
+                self.close()
+
+    def close(self):
+        with LOCK:
+            if self.sink and self.sink.listener is None:
+                self.sink.close()
+                self.sink = None
+                emit('gone')
+
+    def shutdown(self):
+        with LOCK:
+            if self.sink:
+                self.sink.listener = None
+                self.sink.close()
+                self.sink = None
+
+
+stage = Stage()
+
+
+class Client:
+    """Um celular tocando. Uma thread só fala na conexão; o som chega pela thread da saída."""
+
+    def __init__(self, sock, name, link):
+        self.sock, self.name, self.link = sock, name, link
+        self.opus = sound.Opus() if link == 'bluetooth' else None
+        # o que a rede não leva nesse tempo já não serve
+        self.backlog = sound.Backlog(120 if self.opus else 60)
+        self.lock, self.replies, self.reason = threading.Lock(), [], None
+        self.wake_read, self.wake_write = os.pipe()
+        os.set_blocking(self.wake_write, False)
+        self.told, self.closed = 0.0, False
+
+    def audio(self, data):
+        with self.lock:
+            self.backlog.put(data)
+        self.wake()
+
+    def wake(self):
+        with self.lock:
+            if self.closed:                # o número pode já ser de outra conexão
+                return
+            try:
+                os.write(self.wake_write, b'.')
+            except OSError:
+                pass
+
+    def stop(self, reason):
+        self.reason = reason
+        self.wake()
+
+    def next(self):
+        """A próxima mensagem: respostas primeiro, depois todo o som que couber."""
+        with self.lock:
+            if self.replies:
+                return self.replies.pop(0)
+            if not self.opus:
+                data = self.backlog.take()
+                return lib.pack(sound.PCM, data) if data else b''
+            data = self.backlog.take(sound.OPUS_FRAMES * sound.FRAME)
+        return lib.pack(sound.OPUS, self.opus.encode(data)) if data else b''
+
+    def heard(self, kind, payload):
+        if kind == sound.PING:
+            self.replies.append(lib.pack(sound.PING, payload[:16]))
+        elif kind == sound.STATS and time.monotonic() - self.told > 1.5:
+            value = sound.delay(payload)
+            if value is not None:
+                self.told = time.monotonic()
+                emit('delay', ms=value, link=self.link)
+        return kind != sound.BYE
+
+    def run(self, reader):
+        """Toca até a conexão acabar. Devolve True se foi uma queda, False se foi de propósito."""
+        out, seen, waiting = memoryview(b''), time.monotonic(), (ssl.SSLWantReadError, ssl.SSLWantWriteError, BlockingIOError)
+        pending = getattr(self.sock, 'pending', lambda: 0)
+        self.sock.setblocking(False)
+        try:
+            while True:
+                if self.reason is not None and not out:
+                    self.sock.settimeout(2)
+                    self.sock.sendall(lib.pack(sound.ERROR, json.dumps({'text': self.reason}).encode()))
+                    return False
+                out = out or memoryview(self.next())
+                ready, writable, _ = select.select([self.sock, self.wake_read], [self.sock] if out else [], [],
+                                                   0 if pending() else 1)
+                if self.wake_read in ready:
+                    os.read(self.wake_read, 4096)
+                if self.sock in ready or pending():
+                    try:
+                        data = self.sock.recv(4096)
+                        if not data:
+                            return True
+                        seen = time.monotonic()
+                        if not all([self.heard(*message) for message in reader.feed(data)]):
+                            return False
+                    except waiting:
+                        pass
+                if out and self.sock in writable:
+                    try:
+                        out = out[self.sock.send(out):]
+                    except waiting:
+                        pass
+                if time.monotonic() - seen > SILENCE:
+                    return True
+        except (OSError, ValueError) as error:
+            print(f'conexão: {error}', file=sys.stderr)
+            return True
+
+    def close(self):
+        if self.opus:
+            self.opus.close()
+        with self.lock:
+            self.closed = True
+            os.close(self.wake_read)
+            os.close(self.wake_write)
+
+
+def first(sock, reader):
+    """A primeira mensagem, que diz o que o celular quer."""
+    while True:
+        data = sock.recv(4096)
+        if not data:
+            raise ValueError('fechou sem pedir nada')
+        for kind, payload in reader.feed(data):
+            if kind == sound.HELLO:
+                return sound.hello(payload)
+
+
+def serve(sock, name, request, reader, config):
+    """Atende um celular já reconhecido."""
+    global current
+    sock.sendall(lib.pack(sound.CONFIG, json.dumps(config).encode()))
+    if request['want'] != 'play':
+        emit(request['want'], link=request['link'])
+        return
+    client = Client(sock, name, request['link'])
+    with LOCK:
+        old, current = current, client
+    if old:
+        old.stop('Outro celular virou a caixa de som.' if old.name != name else 'Reconectado.')
+    fell = False
+    try:
+        stage.enter(client)
+        emit('client', name=name, link=client.link)
+        fell = client.run(reader)
+    finally:
+        with LOCK:
+            if current is client:
+                current = None
+        stage.leave(client, wait=fell)
+        client.close()
+
+
+def network(raw):
+    """USB (pelo adb reverse) e Wi-Fi: o TLS do KDE Connect diz quem é."""
+    reader = lib.Reader(4096)
+    try:
+        raw.settimeout(10)
+        raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NOTSENT_LOWAT, 4096)      # o atraso fica na nossa fila
+        context, devices = lib.tls_context()
+        with context.wrap_socket(raw, server_side=True) as sock:
+            der = sock.getpeercert(binary_form=True)
+            name = devices[der]                                    # só certificado pareado
+            request = first(sock, reader)
+            serve(sock, name, request, reader,
+                  {'token': sound.Tokens().give(der), 'bluetooth': adapter_address(), 'uuid': sound.UUID})
+    except (OSError, KeyError, ValueError) as error:
+        print(f'conexão recusada: {error}', file=sys.stderr)
+    finally:
+        raw.close()
+
+
+def bluetooth(sock):
+    """O Bluetooth só diz qual aparelho é; a senha dada antes por TLS diz que é o celular pareado."""
+    reader = lib.Reader(4096)
+    try:
+        sock.settimeout(10)
+        request = first(sock, reader)
+        name = sound.Tokens().owner(request['token'], lib.paired_devices())
+        if not name:
+            sock.sendall(lib.pack(sound.ERROR, json.dumps(
+                {'text': 'O PC não reconheceu este celular. Conecte uma vez pelo Wi-Fi.'}).encode()))
+            return
+        request['link'] = 'bluetooth'
+        serve(sock, name, request, reader, {})
+    except (OSError, ValueError) as error:
+        print(f'Bluetooth recusado: {error}', file=sys.stderr)
+    finally:
+        sock.close()
+
+
+def adapter_address():
+    for path in sorted(Path('/sys/class/bluetooth').glob('hci?')):
+        try:
+            from gi.repository import Gio, GLib
+            bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+            return bus.call_sync('org.bluez', f'/org/bluez/{path.name}', 'org.freedesktop.DBus.Properties', 'Get',
+                                 GLib.Variant('(ss)', ('org.bluez.Adapter1', 'Address')), None,
+                                 Gio.DBusCallFlags.NONE, 2000, None).unpack()[0]
+        except (ImportError, GLib.Error):
+            return ''
+    return ''
+
+
+PROFILE = '''<node><interface name="org.bluez.Profile1"><method name="Release"/>
+<method name="NewConnection"><arg type="o" direction="in"/><arg type="h" direction="in"/><arg type="a{sv}" direction="in"/></method>
+<method name="RequestDisconnection"><arg type="o" direction="in"/></method></interface></node>'''
+
+
+def offer_bluetooth():
+    """Anuncia o serviço no BlueZ, e de novo sempre que ele reinicia. Sem Bluetooth, segue sem ele."""
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    path = '/io/github/eltobsjr/Link/Speaker'
+
+    def called(_bus, _sender, _path, _iface, method, params, invocation):
+        if method == 'NewConnection':
+            files = invocation.get_message().get_unix_fd_list()
+            sock = socket.socket(fileno=files.get(params.unpack()[1]))
+            threading.Thread(target=bluetooth, args=(sock,), daemon=True).start()
+        invocation.return_value(None)
+
+    def registered(source, result):
+        try:
+            source.call_finish(result)
+        except GLib.Error as error:
+            print(f'Bluetooth: {error.message}', file=sys.stderr)
+
+    def appeared(*_):
+        options = {'Name': GLib.Variant('s', 'Eltob Link'), 'Role': GLib.Variant('s', 'server'),
+                   'Channel': GLib.Variant('q', sound.CHANNEL), 'RequireAuthentication': GLib.Variant('b', True),
+                   'RequireAuthorization': GLib.Variant('b', False), 'AutoConnect': GLib.Variant('b', False)}
+        bus.call('org.bluez', '/org/bluez', 'org.bluez.ProfileManager1', 'RegisterProfile',
+                 GLib.Variant('(osa{sv})', (path, sound.UUID, options)), None, Gio.DBusCallFlags.NONE, 5000, None, registered)
+    register = getattr(bus, 'register_object_with_closures2', bus.register_object)
+    register(path, Gio.DBusNodeInfo.new_for_xml(PROFILE).interfaces[0], called, None, None)
+    Gio.bus_watch_name_on_connection(bus, 'org.bluez', Gio.BusNameWatcherFlags.NONE, appeared, None)
+    GLib.MainLoop().run()
+
+
+def follow_usb(port):
+    """Celular no cabo: abre nele a porta que chega aqui (adb reverse). O adb avisa a cada mudança."""
+    import adb_lib
+    ready = set()
+    while True:
+        try:
+            watcher = subprocess.Popen([adb_lib.adb_path(), 'track-devices'], stdout=subprocess.PIPE,
+                                       stderr=subprocess.DEVNULL, env=adb_lib.adb_env(), preexec_fn=die_with_parent)
+        except OSError:
+            return                        # sem adb não há USB
+        while os.read(watcher.stdout.fileno(), 65536):
+            devices = adb_lib.parse_devices(adb_lib.adb('devices', '-l').out)
+            cabled = {d['serial'] for d in adb_lib.online(devices)
+                      if not adb_lib.is_wireless(d['serial']) and not d['serial'].startswith('emulator-')}
+            ready &= cabled
+            for serial in cabled - ready:
+                if adb_lib.adb('reverse', f'tcp:{sound.PORT}', f'tcp:{port}', serial=serial).ok:
+                    ready.add(serial)
+        watcher.wait()
+        ready.clear()
+        time.sleep(5)                     # o servidor adb foi reiniciado
+
+
+def optional(work, *args):
+    """USB e Bluetooth são extras: se um falhar, o Wi-Fi segue."""
+    def run():
+        try:
+            work(*args)
+        except Exception as error:  # noqa: BLE001
+            print(f'{work.__name__}: {error}', file=sys.stderr)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def accept(listener):
+    while True:
+        raw, _address = listener.accept()
+        threading.Thread(target=network, args=(raw,), daemon=True).start()
+
+
+def main():
+    port = int(os.environ.get('LINK_SPEAKER_PORT') or sound.PORT)
+    try:
+        listener = socket.create_server(('', port), family=socket.AF_INET6, dualstack_ipv6=True)
+    except OSError as error:
+        emit('error', text=f'Não consegui abrir a porta {port}: {error.strerror}')
+        return 1
+    port = listener.getsockname()[1]
+    emit('listening', port=port)
+    threading.Thread(target=accept, args=(listener,), daemon=True).start()
+    if not os.environ.get('LINK_SPEAKER_SOURCE'):          # nos testes: só a rede
+        optional(offer_bluetooth)
+        optional(follow_usb, port)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        while data := os.read(0, 4096):      # vazio: o serviço morreu ou desligou o acesso
+            client = current
+            if b'stop' in data and client:
+                client.stop('O PC parou o som.')
+    finally:
+        stage.shutdown()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

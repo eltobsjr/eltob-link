@@ -1,8 +1,10 @@
 # Estado do Eltob Link
 
-Atualizado em 2026-12-14. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
+Atualizado em 2026-12-25. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
 
 ## Onde paramos
+
+**Novo (2026-12-25): Caixa de som** ([CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)), o som do PC no celular e o contrário, por USB, Wi-Fi ou Bluetooth. Instalada no PC e no celular; falta confirmar em uso (nenhum som passou ainda entre os dois). O que segue é o estado de antes dela.
 
 Tudo está na `main` (desde 2026-12-14, sem PR), com o CI passando. Instalado no PC e no celular, com o `eltob-linkd` reiniciado.
 
@@ -20,6 +22,7 @@ Antes disso (PRs [#1](https://github.com/eltobsjr/eltob-link/pull/1) e [#2](http
 
 ## A confirmar em uso
 
+- Caixa de som: tudo (lista em [CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)), a começar pelo atraso real.
 - Controle de jogo: analógicos, botões juntos, Steam, atraso, e o teste dos botões acendendo.
 - Segunda tela: nitidez, toque no lugar certo, girar, sair e voltar.
 - Janela: salvar e copiar foto, notificações «Por app», «Atender»/«Desligar».
@@ -39,6 +42,10 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 ## Armadilhas já conhecidas
 
+- Saída de som criada pelo `pw-record` anda no relógio do alto-falante do PC e perde ~20 ms a cada engasgo dele: use `module-null-sink`.
+- O `pw-record` junta 21 ms antes de escrever num pipe: `stdbuf -o0`.
+- `PR_SET_PDEATHSIG` vale para a thread que criou o filho, não para o processo.
+- O `test_css` (tamanhos de letra) falha desde o commit da Moldura; o CI vai acusar.
 - O `openh264enc` só respeita o bitrate com `enable-frame-skip=true`.
 - O pop-up do Shell fica acima de qualquer janela: não dá para pôr uma janela dentro dele (por isso o `dock.js` desenha em volta).
 - No GNOME 50, `addChrome` não aceita `affectsInputRegion`.
@@ -66,7 +73,7 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 ícone + popup (extension/, GJS) ─┐
                                  ├─ D-Bus io.github.eltobsjr.Link ─ service/ ─┬─ kdeconnectd ══ app (android/)
 janela (app/, GTK4 + Adw) ───────┘                                            ├─ adb/link-adb ─ adb, scrcpy
-                                                                              └─ remote/link-{remote,terminal,gamepad} ═ app
+                                                                              └─ remote/link-{remote,terminal,gamepad,speaker} ═ app
 ```
 
 - O serviço é a única fonte de estado: propriedades em JSON, sem polling.

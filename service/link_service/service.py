@@ -10,10 +10,10 @@ from gi.repository import Gio, GLib
 
 from . import BUS_NAME, INTERFACE, OBJECT_PATH, state
 from .adb import AdbChannel
-from .desk import Desk
+from .desk import SOUND, Desk
 from .kde import KdeConnect, Unavailable
 from .phone import Phone
-from .remote import GAMEPAD, TERMINAL, Remote
+from .remote import GAMEPAD, SPEAKER, TERMINAL, Remote
 
 PAIRING_METHODS = {'RequestPair': 'requestPairing', 'AcceptPair': 'acceptPairing',
                    'CancelPair': 'cancelPairing', 'Unpair': 'unpair'}
@@ -23,7 +23,8 @@ PROPERTIES = {'State': None, 'Pairing': None, 'Diagnosis': None, 'Notifications'
               'Files': {'received': [], 'photos': {'loading': False, 'items': [], 'error': ''}},
               'Desk': {}, 'Settings': {}, 'Remote': {'on': False, 'client': '', 'error': ''},
               'Terminal': {'on': False, 'client': '', 'error': ''},
-              'Gamepad': {'on': False, 'client': '', 'error': ''}, 'GamepadState': {}}
+              'Gamepad': {'on': False, 'client': '', 'error': ''}, 'GamepadState': {},
+              'Speaker': {'on': False, 'client': '', 'error': ''}, 'SpeakerState': {}}
 # métodos novos: nome -> assinatura dos argumentos
 METHODS = {'Dismiss': 's', 'Reply': 'ss', 'LoadConversations': '', 'OpenConversation': 's',
            'SendMessage': 'ssas', 'NewMessage': 'ss', 'OpenAttachment': 'ss', 'LoadContacts': '',
@@ -77,12 +78,26 @@ class Service:
         self.terminal.enable(self.desk.settings['terminal_access'])
         self.gamepad = Remote(self.publish, 'Gamepad', GAMEPAD, 'LINK_GAMEPAD', 'O controle de jogo parou sozinho')
         self.gamepad.enable(self.desk.settings['gamepad_access'])
+        self.speaker = Remote(self.publish, 'Speaker', SPEAKER, 'LINK_SPEAKER', 'A caixa de som parou sozinha', self._speaker)
+        self.speaker.enable(self.desk.settings['speaker_access'])
         register = getattr(bus, 'register_object_with_closures2', bus.register_object)
         self.reg = register(OBJECT_PATH, Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0],
                                        self._method, self._get, None)
         self.unwatch = self.kde.watch(self.schedule)
         self.network = Gio.NetworkMonitor.get_default()
         self.net_handler = self.network.connect('network-changed', self._network_changed)
+
+    def _speaker(self, event, _message):
+        """Um sentido por vez: com os dois ligados, o som daria voltas."""
+        if event in ('client', 'uncast'):
+            self.desk.stop_mirror(SOUND)
+        elif event == 'cast':
+            self._mirror(SOUND, '')
+
+    def _mirror(self, app, label):
+        if app == SOUND:
+            self.speaker.tell('stop')
+        self.desk.mirror(app, label)
 
     def _network_changed(self, _monitor, available):
         """O PC trocou de rede: espera assentar e procura o celular de novo."""
@@ -205,7 +220,7 @@ class Service:
             elif method == 'ForgetAdb':
                 self.adb.forget()
             elif method == 'Mirror':
-                self.desk.mirror(args[0], args[1])
+                self._mirror(args[0], args[1])
             elif method == 'StopMirror':
                 self.desk.stop_mirror(args[0])
             elif method == 'Action':
@@ -218,6 +233,8 @@ class Service:
                     self.terminal.enable(self.desk.settings['terminal_access'])
                 elif args[0] == 'gamepad_access':
                     self.gamepad.enable(self.desk.settings['gamepad_access'])
+                elif args[0] == 'speaker_access':
+                    self.speaker.enable(self.desk.settings['speaker_access'])
             elif method == 'LoadContacts' and self.phone.device:
                 self.phone.load_contacts()
             else:
@@ -283,6 +300,7 @@ class Service:
         self.remote.close()
         self.terminal.close()
         self.gamepad.close()
+        self.speaker.close()
         self.phone.close()
         self.bus.unregister_object(self.reg)
 

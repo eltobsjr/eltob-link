@@ -109,6 +109,7 @@ fun HomeScreen(device: Device, activity: Activity, phoneBattery: Int?, onControl
         )
         TileGroup(
             "Mais",
+            Triple(R.drawable.ic_eltob_speaker, "Caixa de som" to "Do PC para cá, ou o contrário") { activity.startActivity(SpeakerActivity.intent(activity, device.deviceId)) },
             Triple(R.drawable.ic_eltob_terminal, "Terminal" to "Comandos no PC") { activity.startActivity(TerminalActivity.intent(activity, device.deviceId)) },
             device.loadedPlugins["FindRemoteDevicePlugin"]?.getUiMenuEntries()?.firstOrNull()?.let { e -> Triple(R.drawable.ic_eltob_bell, "Tocar o PC" to "Para achar o PC") { e.onClick(activity) } },
         )

@@ -292,7 +292,7 @@ function apps(ui) {
 function tela(ui) {
     if (!adbReady(ui))
         return [needAdb(ui)];
-    const mirrors = ui.data('Mirror') ?? [];
+    const mirrors = (ui.data('Mirror') ?? []).filter(m => m.app !== '@sound');
     const rows = mirrors.map(m => item({title: m.label || 'Tela inteira', detail: [m.text, m.hint].filter(Boolean).join(' · '),
         end: button('', 'close', () => ui.call('StopMirror', '(s)', m.app), 'danger', 'Encerrar')}));
     if (!mirrors.some(m => m.app === '' || m.app === '@here')) {
@@ -323,12 +323,16 @@ function access(ui) {
         ['Remote', 'remote_access', 'Tela e 2ª tela', 'Ver, controlar e estender', name => `${name} está vendo a tela`],
         ['Gamepad', 'gamepad_access', 'Controle de jogo', 'Jogar neste PC', name => `${name} é o controle agora`],
         ['Terminal', 'terminal_access', 'Terminal', 'Mesmo com o PC bloqueado', name => `${name} está num terminal`],
+        ['Speaker', 'speaker_access', 'Caixa de som', 'O som do PC no celular', name => `${name} é a caixa de som`],
     ].map(([prop, key, title, idle, busy]) => {
         const data = ui.data(prop) ?? {};
         return item({title, detail: data.error || (data.client ? busy(data.client) : idle),
             end: toggle(!!data.on, on => ui.setting(key, on), title)});
     });
-    const used = ['Remote', 'Gamepad', 'Terminal'].some(prop => ui.data(prop)?.client);
+    const sound = (ui.data('Mirror') ?? []).find(m => m.app === '@sound');
+    rows.push(item({title: 'Som do celular aqui', detail: sound ? [sound.text, sound.hint].filter(Boolean).join(' · ') : 'Tocar neste PC',
+        end: toggle(!!sound, on => on ? ui.call('Mirror', '(ss)', '@sound', '') : ui.call('StopMirror', '(s)', '@sound'), 'Som do celular aqui')}));
+    const used = ['Remote', 'Gamepad', 'Terminal', 'Speaker'].some(prop => ui.data(prop)?.client);
     return card('O celular neste PC', rows, '', used ? 'warn' : '');
 }
 
@@ -353,7 +357,7 @@ function ajustes(ui) {
 
 // sig: o que, mudando, obriga a redesenhar. open: o que pedir quando a aba aparece.
 export const PANES = {
-    inicio: {build: inicio, keys: ['State', 'Media', 'Remote', 'Gamepad', 'Terminal']},
+    inicio: {build: inicio, keys: ['State', 'Media', 'Remote', 'Gamepad', 'Terminal', 'Speaker', 'Mirror']},
     avisos: {build: avisos, keys: ['Notifications']},
     mensagens: {build: mensagens, keys: ['Conversations', 'Messages', 'Contacts'], open: ui => ui.call('LoadConversations')},
     ligar: {build: ligar, keys: ['Desk', 'Contacts'], open: ui => adbReady(ui) && action(ui, 'calllog')},
@@ -361,5 +365,5 @@ export const PANES = {
     arquivos: {build: arquivos, keys: ['Files']},
     apps: {build: apps, keys: ['Desk', 'Mirror'], open: ui => adbReady(ui) && !ui.data('Desk')?.apps?.length && action(ui, 'apps')},
     tela: {build: tela, keys: ['Desk', 'Mirror']},
-    ajustes: {build: ajustes, keys: ['Settings', 'Remote', 'Terminal', 'Gamepad', 'State']},
+    ajustes: {build: ajustes, keys: ['Settings', 'Remote', 'Terminal', 'Gamepad', 'Speaker', 'Mirror', 'State']},
 };

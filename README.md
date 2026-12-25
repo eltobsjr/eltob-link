@@ -63,6 +63,7 @@ A coluna «Precisa» diz o que vai além do pareamento normal. **Wi-Fi** é a De
 | Segunda tela | o PC ganha um monitor do formato do celular, como extensão da área de trabalho ([guia](docs/CONTROLE-E-SEGUNDA-TELA.md)) | ligar no PC |
 | Controle de jogo | o celular vale como um controle de Xbox 360; a janela do PC mostra um teste dos botões ([guia](docs/CONTROLE-E-SEGUNDA-TELA.md)) | ligar no PC |
 | Terminal | as sessões do `tmux` no app, com digital ou PIN, mesmo com o PC bloqueado; opção de abrir **todos** os terminais novos no `tmux` ([guia](docs/TERMINAL.md)) | ligar no PC |
+| Caixa de som | o som do PC sai no celular, ou o do celular no PC, por USB, Wi-Fi ou Bluetooth ([guia](docs/CAIXA-DE-SOM.md)) | ligar no PC |
 | Mouse e teclado | touchpad, botões e digitação no PC | |
 | Música do PC | ver e controlar o que toca | |
 | Enviar para o PC | arquivos, fotos, links, texto e o que está copiado | |
@@ -79,7 +80,7 @@ No próprio PC, a janela também mostra e abre os terminais («Terminal»), dent
 
 ### O que o celular pode fazer no PC é escolha sua
 
-Tela do PC com segunda tela, controle de jogo e terminal têm cada um o seu interruptor, todos **desligados de fábrica**; desligados, nada escuta. Ligados, só entra um aparelho pareado. Veja [SECURITY.md](SECURITY.md).
+Tela do PC com segunda tela, controle de jogo, terminal e caixa de som têm cada um o seu interruptor, todos **desligados de fábrica**; desligados, nada escuta. Ligados, só entra um aparelho pareado. Veja [SECURITY.md](SECURITY.md).
 
 ## Como funciona
 
@@ -90,7 +91,8 @@ Tela do PC com segunda tela, controle de jogo e terminal têm cada um o seu inte
  janela (GTK4 + Adw) ──┘                   ├─ adb / scrcpy ═════════ Depuração por Wi-Fi
                                            ├─ link-remote ══════════ tela do PC e 2ª tela (TLS, porta 1764)
                                            ├─ link-terminal ════════ terminal (TLS, porta 1763)
-                                           └─ link-gamepad ═════════ controle de jogo (TLS, porta 1762)
+                                           ├─ link-gamepad ═════════ controle de jogo (TLS, porta 1762)
+                                           └─ link-speaker ═════════ caixa de som (TLS, porta 1761, ou Bluetooth)
 ```
 
 São dois canais principais. O **KDE Connect** é obrigatório. A **Depuração por Wi-Fi** é opcional e só é precisa para espelhar a tela, abrir apps e ler o histórico de ligações.
@@ -142,6 +144,7 @@ Ligue a **Depuração por Wi-Fi** nas opções de desenvolvedor e, na janela do 
 sudo dnf install pipewire-gstreamer gstreamer1-plugin-openh264   # tela do PC e segunda tela
 sudo dnf install python3-evdev                                   # controle de jogo
 sudo dnf install tmux vte291-gtk4                                # terminal (o vte é o terminal dentro da janela)
+sudo dnf install pipewire-utils pulseaudio-utils opus            # caixa de som
 ```
 
 Na janela, em **PC no celular**, ligue o que quiser usar; no app, está tudo na tela Início.

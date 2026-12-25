@@ -4,7 +4,7 @@ Atualizado em 2026-12-25. Leia isto primeiro ao retomar; o plano por fases está
 
 ## Onde paramos
 
-**Novo (2026-12-25): Caixa de som** ([CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)), o som do PC no celular e o contrário, por USB, Wi-Fi ou Bluetooth. Instalada no PC e no celular; falta confirmar em uso (nenhum som passou ainda entre os dois). O que segue é o estado de antes dela.
+**Novo (2026-12-25): Caixa de som** ([CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)), o som do PC no celular e o contrário, por USB, Wi-Fi ou Bluetooth. Instalada no PC e no celular; o som do PC no celular por Wi-Fi funcionou em uso. O atraso ainda é alto (ver «Próximos passos»). O que segue é o estado de antes dela.
 
 Tudo está na `main` (desde 2026-12-14, sem PR), com o CI passando. Instalado no PC e no celular, com o `eltob-linkd` reiniciado.
 
@@ -22,7 +22,7 @@ Antes disso (PRs [#1](https://github.com/eltobsjr/eltob-link/pull/1) e [#2](http
 
 ## A confirmar em uso
 
-- Caixa de som: tudo (lista em [CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)), a começar pelo atraso real.
+- Caixa de som: som do celular no PC, USB, Bluetooth e uso longo com a tela apagada (lista em [CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)).
 - Controle de jogo: analógicos, botões juntos, Steam, atraso, e o teste dos botões acendendo.
 - Segunda tela: nitidez, toque no lugar certo, girar, sair e voltar.
 - Janela: salvar e copiar foto, notificações «Por app», «Atender»/«Desligar».
@@ -34,6 +34,16 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 Última verificação (2026-12-14): `make check`, `make lint`, `make test` (126 testes Python e 9 de Node) e o rig sem erro; `make apk` sem mudança no app desde a última compilação.
 
 ## Próximos passos
+
+**Primeiro (combinado para 2026-12-26): baixar o atraso da caixa de som.** Por Wi-Fi, a estimativa do app subiu de 84 para 131 ms em menos de um minuto; o pedido é o mais perto possível de zero. A parte do PC mede 9 a 18 ms, então o resto está na rede ou no celular. Hipóteses, nenhuma verificada:
+
+- a folga (`Drift` em `SpeakerSound.kt`) cresce a cada falha do Wi-Fi e demora 20 s para encolher 1 ms (ping medido: 13 a 48 ms);
+- o `AudioTrack` não está no caminho rápido (ver `dumpsys media.audio_flinger`);
+- a própria estimativa (`delay()`) está errada: comparar com uma medida de verdade.
+
+Comparar com o cabo USB, que tira o Wi-Fi da conta.
+
+Depois:
 
 1. **Sair da sessão e entrar de novo**, para o pop-up carregar a versão nova.
 2. Passar pela lista «A confirmar em uso».

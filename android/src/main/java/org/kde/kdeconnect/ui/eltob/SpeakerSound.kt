@@ -13,52 +13,74 @@ import java.nio.ByteOrder
 /**
  * Decide quanto som deixar guardado no celular: o mínimo que não falha. Tudo em quadros de 48 kHz.
  *
- * A folga (`margin`) cresce quando o som falta e volta a encolher depois de um tempo sem falhas. O
- * excesso, e a diferença entre os relógios dos dois aparelhos, some esticando ou encolhendo cada
- * pedaço em um quadro: menos de meio por cento, que não se ouve.
+ * A folga (`margin`) é o maior atraso de chegada dos últimos `HISTORY` segundos, mais `floor`: sobe
+ * no segundo seguinte a um pico da rede e desce sozinha quando ele sai do histórico. O nível chega à
+ * folga, e a diferença entre os relógios some, esticando ou encolhendo cada pedaço em um ou dois
+ * quadros: menos de um por cento.
  */
 class Drift(private val floor: Int) {
     var margin = floor
         private set
-    private var low = Int.MAX_VALUE
-    private var seen = 0
-    private var calm = 0
-    private var correction = 0
+    private var received = 0L
+    private var second = Long.MIN_VALUE
+    private val bases = ArrayDeque<Long>()       // a chegada mais adiantada de cada um dos últimos segundos
+    private val peaks = ArrayDeque<Int>()        // o maior atraso de cada segundo do histórico
+    private var peak = 0
+    private var late = 0                         // quanto o último pedaço atrasou
 
-    /** Chega um pedaço de `frames` com `level` quadros ainda por tocar. Devolve com quantos quadros escrevê-lo (0 = pular). */
-    fun plan(level: Int, frames: Int): Int {
-        low = minOf(low, level)
-        seen += frames
-        if (seen >= WINDOW) {
-            correction = if (low > margin + SLACK) -1 else if (low < margin / 2) 1 else 0
-            if (++calm >= CALM && margin > floor) {
-                margin = maxOf(floor, margin - STEP)
-                calm = 0
+    /** Chegou um pedaço de `frames` no instante `now`. Chamar antes de `underrun` e `plan`. */
+    fun arrived(now: Long, frames: Int) {
+        val offset = now - received
+        val current = now.floorDiv(SOUND_RATE.toLong())
+        if (current != second) {
+            if (second != Long.MIN_VALUE) {
+                peaks.addLast(peak)
+                if (peaks.size > HISTORY) peaks.removeFirst()
+                val want = minOf(LIMIT, floor + peaks.max())
+                margin = maxOf(want, margin - FALL)
             }
-            low = Int.MAX_VALUE
-            seen = 0
+            second = current
+            peak = 0
+            bases.addLast(offset)
+            if (bases.size > BASES) bases.removeFirst()
         }
-        if (level > margin + JUMP) return 0
-        return frames + correction
+        bases[bases.size - 1] = minOf(bases.last(), offset)
+        late = (offset - bases.min()).coerceAtMost(LIMIT.toLong()).toInt()
+        peak = maxOf(peak, late)
+        received += frames
     }
 
-    /** O som faltou: aumenta a folga e devolve quantos quadros de silêncio repõem o que se perdeu. */
-    fun underrun(): Int {
-        margin = minOf(LIMIT, margin * 3 / 2 + STEP)
-        calm = 0
-        correction = 0
-        low = Int.MAX_VALUE
-        seen = 0
-        return margin
+    /** O PC ficou parado de propósito: a espera não conta como atraso da rede. */
+    fun paused(now: Long) {
+        received = now - (bases.minOrNull() ?: now)
     }
+
+    /** Com `level` quadros ainda por tocar, devolve com quantos quadros escrever o pedaço (0 = pular). */
+    fun plan(level: Int, frames: Int): Int {
+        // o nível que haveria se este pedaço tivesse chegado na hora
+        val extra = level + late - margin
+        if (extra > JUMP && late < SLACK) return 0
+        val step = maxOf(1, frames / 240)
+        return frames + when {
+            extra > FAST -> -2 * step
+            extra > SLACK -> -step
+            extra < -FAST -> 2 * step
+            extra < -SLACK -> step
+            else -> 0
+        }
+    }
+
+    /** O som faltou: quantos quadros de silêncio pôr antes do pedaço. O próprio atraso já repõe o resto. */
+    fun underrun(): Int = maxOf(floor, margin - late)
 
     companion object {
         const val JUMP = 1440            // 30 ms acima da folga: corta em vez de encolher aos poucos
         const val LIMIT = 3840           // 80 ms
-        private const val STEP = 48      // 1 ms
+        const val HISTORY = 30
+        private const val BASES = 3
+        private const val FALL = 288     // 6 ms por segundo: o que dá para encolher sem cortar
         private const val SLACK = 96
-        private const val WINDOW = 24_000
-        private const val CALM = 40      // 20 s
+        private const val FAST = 480
 
         /** Estica ou encolhe um pedaço estéreo intercalado, em linha reta entre as amostras. */
         fun resample(input: ShortArray, from: Int, to: Int): ShortArray {
@@ -119,10 +141,12 @@ class SpeakerSound(floorMs: Int) {
         val samples = ShortArray(frames * 2)
         pcm.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples)
         val now = SystemClock.elapsedRealtime()
-        if (level <= 0) {
-            // parado de propósito (nada tocando no PC) não é falha da rede
-            silence(if (last == 0L || now - last > 250) drift.margin else drift.underrun())
-        }
+        val clock = System.nanoTime() / 1000 * SOUND_RATE / 1_000_000
+        // parado de propósito (nada tocando no PC) não é falha da rede
+        val paused = level <= 0 && (last == 0L || now - last > 250)
+        if (paused) drift.paused(clock)
+        drift.arrived(clock, frames)
+        if (level <= 0) silence(if (paused) drift.margin else drift.underrun())
         last = now
         val count = drift.plan(level, frames)
         if (count > 0) push(Drift.resample(samples, frames, count), count)

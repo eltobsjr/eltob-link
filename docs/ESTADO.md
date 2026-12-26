@@ -4,7 +4,7 @@ Atualizado em 2026-12-25. Leia isto primeiro ao retomar; o plano por fases está
 
 ## Onde paramos
 
-**Novo (2026-12-25): Caixa de som** ([CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)), o som do PC no celular e o contrário, por USB, Wi-Fi ou Bluetooth. Instalada no PC e no celular; o som do PC no celular por Wi-Fi funcionou em uso. O atraso ainda é alto (ver «Próximos passos»). O que segue é o estado de antes dela.
+**Novo (2026-12-25): Caixa de som** ([CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)), o som do PC no celular e o contrário, por USB, Wi-Fi ou Bluetooth. Instalada no PC e no celular; o som do PC no celular por Wi-Fi funcionou em uso. O atraso por Wi-Fi foi baixado em 2026-12-26 (ver «Próximos passos»). O que segue é o estado de antes dela.
 
 Tudo está na `main` (desde 2026-12-14, sem PR), com o CI passando. Instalado no PC e no celular, com o `eltob-linkd` reiniciado.
 
@@ -35,13 +35,7 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 ## Próximos passos
 
-**Primeiro (combinado para 2026-12-26): baixar o atraso da caixa de som.** Por Wi-Fi, a estimativa do app subiu de 84 para 131 ms em menos de um minuto; o pedido é o mais perto possível de zero. A parte do PC mede 9 a 18 ms, então o resto está na rede ou no celular. Hipóteses, nenhuma verificada:
-
-- a folga (`Drift` em `SpeakerSound.kt`) cresce a cada falha do Wi-Fi e demora 20 s para encolher 1 ms (ping medido: 13 a 48 ms);
-- o `AudioTrack` não está no caminho rápido (ver `dumpsys media.audio_flinger`);
-- a própria estimativa (`delay()`) está errada: comparar com uma medida de verdade.
-
-Comparar com o cabo USB, que tira o Wi-Fi da conta.
+**Atraso da caixa de som: feito em 2026-12-26, por Wi-Fi.** A fila no celular caiu de cerca de 100 para 13 a 43 ms. As causas eram o celular em 2,4 GHz, a busca de redes do PC a cada 70 s e a folga (`Drift`), que levava uns 24 minutos para baixar; o caminho rápido do Android já funcionava. Medidas e como diagnosticar em [CAIXA-DE-SOM.md](CAIXA-DE-SOM.md). O ajuste do Wi-Fi é da máquina, não do repositório. Ao apagar a tela ainda há uma falha curta, da busca de redes do Android. Falta: uso longo com a tela apagada e comparar com o cabo USB.
 
 Depois:
 

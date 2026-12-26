@@ -29,7 +29,16 @@ Na janela, «Tocar aqui»; no pop-up, «Som do celular aqui»; no app, «Tocar n
 | Wi-Fi | baixo; melhor em 5 GHz e perto do roteador | mesma rede (e Depuração por Wi-Fi para o som do celular no PC) |
 | Bluetooth | o maior; serve para música, não para jogo ou vídeo | aparelhos pareados no Bluetooth; para o som do PC no celular, uma conexão anterior por Wi-Fi ou USB |
 
-**O atraso ainda não foi medido em aparelho.** Só a parte do PC, num teste local: 9 a 18 ms. A ordem acima é o que se espera do desenho. Zero não existe: sempre há o buffer de áudio e a rede. Enquanto toca, o app mostra uma estimativa (ida e volta da rede, buffer e saída do Android), que não é uma medição do som no ar.
+**Medido por Wi-Fi em 2026-12-26** (celular e PC em 5 GHz): fila de som no app de 13 a 43 ms, com a rede calma, mais 21 ms da saída do Android e 9 a 18 ms do PC (este, num teste local). USB e Bluetooth ainda não foram medidos; a ordem acima é o que se espera do desenho. Zero não existe: sempre há o buffer de áudio e a rede. Enquanto toca, o app mostra uma estimativa (ida e volta da rede, buffer e saída do Android), que não é uma medição do som no ar.
+
+### Se o atraso estiver alto
+
+O que decide é a oscilação do Wi-Fi, não a velocidade: cada pico vira folga no celular.
+
+- **Os dois aparelhos em 5 GHz.** Em 2,4 GHz, 5% dos pings do celular ao roteador passavam de 58 ms; em 5 GHz, de 11 ms.
+- **Busca de redes no PC.** Com sinal perto de -70 dBm, o PC procurava redes a cada 70 s, e por 5 s o ping passava de 100 ms. `iw event -t` mostra (`scan started`). Prender o perfil ao ponto de acesso acabou com ela: `nmcli connection modify REDE 802-11-wireless.bssid BSSID`, e reconectar. Só serve para rede com um ponto de acesso; ao trocar o roteador, limpar o campo.
+- **Economia de energia do Wi-Fi no PC:** `802-11-wireless.powersave 2` no mesmo perfil desliga.
+- Para ver a fila: `adb shell dumpsys media.audio_flinger`, linha do app, `FrmRdy` ÷ 48 = ms.
 
 ## Como funciona
 
@@ -41,7 +50,7 @@ som do celular ── scrcpy --no-video, ou Bluetooth A2DP ── saída de som 
 
 - **Por rede e USB:** só o certificado de um aparelho pareado no KDE Connect passa. O som vai cru: 48 kHz, 16 bits, estéreo.
 - **Por Bluetooth:** o PCM não cabe, então vai em Opus. Na conexão TLS o celular recebe uma senha, presa ao certificado dele, e a mostra ao chegar por Bluetooth. Desparear no KDE Connect fecha também esta porta. As senhas ficam em `~/.config/eltob-link/speaker.json`, só para o dono.
-- **Atraso que não se acumula:** o PC descarta o som que a rede não levou a tempo. O app guarda o mínimo que não falha (`Drift`): aumenta a folga quando o som falta, diminui na calma e compensa a diferença entre os relógios.
+- **Atraso que não se acumula:** o PC descarta o som que a rede não levou a tempo. O app guarda o mínimo que não falha (`Drift`): a folga é o maior atraso de chegada dos últimos 30 s, então sobe com um pico da rede e volta em segundos depois que ele sai da conta. A diferença entre os relógios é compensada.
 
 Mensagens: 1 byte de tipo, 4 de tamanho e o conteúdo.
 
@@ -68,7 +77,7 @@ Precisa de `pw-record`, `pactl` e, no Bluetooth, da `libopus`.
 ## Limites
 
 - Ligar o cabo com o som tocando não troca de caminho: pare e comece de novo.
-- Com a tela apagada, o Android pode poupar o Wi-Fi e a folga aumentar.
+- Ao apagar a tela, o Android procura redes (`start pno scan` em `dumpsys wifiscanner`): o som falha por um instante e a fila passa de 100 ms, depois baixa. O app não tem como impedir. Se isso se repete com a tela apagada por muito tempo, ainda não foi medido.
 - O PC só procura o Bluetooth do celular pelo nome.
 
 ## A confirmar em aparelho

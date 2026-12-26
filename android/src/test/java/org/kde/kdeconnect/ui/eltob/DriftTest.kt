@@ -7,26 +7,40 @@ import org.junit.Test
 import kotlin.math.abs
 
 class DriftTest {
-    /** Toca `seconds` de som em pedaços de 5 ms, com o relógio do celular `ppm` mais rápido. Devolve (nível final, falhas). */
-    private fun play(drift: Drift, start: Int, seconds: Int, ppm: Int): Pair<Double, Int> {
-        var level = start.toDouble()
+    /**
+     * Toca `seconds` de som em pedaços de 5 ms, com o relógio do celular `ppm` mais rápido; `late` diz
+     * quantos quadros a rede atrasa cada instante. Devolve (nível médio nos últimos 10 s, falhas).
+     */
+    private fun play(drift: Drift, seconds: Int, ppm: Int = 0, late: (Int) -> Int = { 0 }): Pair<Double, Int> {
+        var level = drift.margin.toDouble()
+        var arrival = 0.0
+        var last = 0.0
         var failures = 0
-        repeat(seconds * 200) {
-            level -= 240 * (1 + ppm / 1e6)
+        var sum = 0.0
+        val chunks = seconds * 200
+        repeat(chunks) { index ->
+            val sent = index * 240 * (1 + ppm / 1e6)
+            arrival = maxOf(arrival, sent + late(index))         // o TCP entrega em ordem
+            if (index > 0) level -= arrival - last
+            last = arrival
+            drift.arrived(arrival.toLong(), 240)
             if (level <= 0) {
                 failures++
                 level = drift.underrun().toDouble()
             }
+            if (index >= chunks - 2000) sum += level
             level += drift.plan(level.toInt(), 240)
         }
-        return level - 240 to failures
+        return sum / 2000 to failures
     }
+
+    /** Um pico de 50 ms (2400 quadros) no meio de cada segundo, até o segundo `until`. */
+    private fun spikes(until: Int) = { index: Int -> if (index % 200 == 100 && index < until * 200) 2400 else 0 }
 
     @Test
     fun differentClocksNeverRunDryNorPileUp() {
         for (ppm in listOf(-300, 0, 300)) {
-            val drift = Drift(384)
-            val (level, failures) = play(drift, 384 + 240, 600, ppm)
+            val (level, failures) = play(Drift(384), 600, ppm)
             assertEquals("falhas a $ppm ppm", 0, failures)
             assertTrue("nível $level a $ppm ppm", level > 0 && level < 384 + 480)
         }
@@ -35,17 +49,35 @@ class DriftTest {
     @Test
     fun aBurstIsCutAtOnce() {
         val drift = Drift(384)
+        drift.arrived(0, 240)
         assertEquals(0, drift.plan(384 + Drift.JUMP + 1, 240))
         assertEquals(240, drift.plan(384, 240))
     }
 
     @Test
-    fun marginGrowsWithFailuresAndShrinksInCalm() {
+    fun learnsARecurringSpikeAndStopsFailing() {
         val drift = Drift(384)
-        repeat(20) { drift.underrun() }
-        assertEquals(Drift.LIMIT, drift.margin)
-        play(drift, Drift.LIMIT + 240, 60, 0)
-        assertTrue(drift.margin < Drift.LIMIT)
+        val (_, failures) = play(drift, 60, late = spikes(60))
+        assertTrue("falhas: $failures", failures in 1..3)
+        assertTrue("folga ${drift.margin}", drift.margin in 2400..Drift.LIMIT)
+    }
+
+    @Test
+    fun theDelayComesBackSoonAfterTheNetworkCalms() {
+        val drift = Drift(384)
+        val (level, _) = play(drift, 90, late = spikes(30))
+        assertEquals(384, drift.margin)
+        assertTrue("nível $level", level < 384 + 480)
+    }
+
+    @Test
+    fun aPauseIsNotADelay() {
+        val drift = Drift(384)
+        play(drift, 5)
+        val resumed = 5L * 48_000 + 10 * 48_000
+        drift.paused(resumed)
+        repeat(1000) { drift.arrived(resumed + it * 240, 240) }
+        assertEquals(384, drift.margin)
     }
 
     @Test

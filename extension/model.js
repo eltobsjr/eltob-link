@@ -6,9 +6,9 @@ const clock = at => {
 };
 
 export const TABS = [
-    ['inicio', 'Início', 'home'], ['avisos', 'Avisos', 'bell'], ['mensagens', 'Mensagens', 'mail'],
-    ['ligar', 'Ligar', 'call'], ['fotos', 'Fotos', 'image'], ['arquivos', 'Arquivos', 'folder'],
-    ['apps', 'Apps', 'apps'], ['tela', 'Tela', 'phone'], ['ajustes', 'Ajustes', 'set'],
+    ['inicio', 'Início', 'casa'], ['avisos', 'Avisos', 'bell'], ['mensagens', 'Mensagens', 'carta'],
+    ['ligar', 'Ligar', 'fone'], ['fotos', 'Fotos', 'image'], ['arquivos', 'Arquivos', 'files'],
+    ['apps', 'Apps', 'grid'], ['tela', 'Tela', 'link'], ['ajustes', 'Ajustes', 'gear'],
 ];
 
 // hora para hoje, dia/mês para o resto; vazio sem data (segundos)

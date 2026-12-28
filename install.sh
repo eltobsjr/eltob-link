@@ -75,9 +75,8 @@ Exec=/usr/bin/python3 "$DEST/service/eltob-linkd"
 UNIT
 UUID="link@eltobsjr.github.io"
 EXT="$DATA_HOME/gnome-shell/extensions/$UUID"
-mkdir -p "$EXT/icons/glass"
+mkdir -p "$EXT"; rm -rf "$EXT/icons"
 install -m 644 "$ROOT"/extension/*.js "$ROOT/extension/metadata.json" "$EXT/"
-install -m 644 "$ROOT"/extension/icons/glass/*.svg "$EXT/icons/glass/"
 /usr/bin/python3 "$ROOT/scripts/eltob-setup.py" render --template "$ROOT/extension/stylesheet.tpl.css" \
     --out "$EXT/stylesheet.css" --title "Eltob Link"
 echo "Instalado. Para ligar o ícone: sair e entrar na sessão e rodar  gnome-extensions enable $UUID"

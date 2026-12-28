@@ -2,7 +2,7 @@
 
 Duas telas sobre o mesmo serviço D-Bus: o **pop-up** da barra, para o que se faz de passagem, e a **janela**, para o resto. Nenhuma guarda estado próprio.
 
-## Pop-up (340 px)
+## Painel da barra (440 px)
 
 Cabeçalho do celular, nove ícones de aba, o nome da aba, o conteúdo (rola) e «Abrir janela», que abre na mesma aba.
 

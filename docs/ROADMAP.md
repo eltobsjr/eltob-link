@@ -34,7 +34,7 @@ Sem o adb, os botões dele aparecem desligados com o motivo, e o resto continua 
 
 Fonte: temas e modelos de `~/dev/linux/eltob-ui` (antes, `tokens.json` e `~/.config/eltob-theme/apply.py`). Nenhum hex no código.
 
-**Barra.** Na ilha de baixo, logo abaixo do WhatsApp e acima do ⋯ (`HANDLE_GROUP` da `eltob-sidebar`): ícone 18 e, embaixo, a bateria em `bar-value`. Cor só para estado.
+**Barra.** Na ilha de baixo, logo abaixo do WhatsApp e acima do ⋯ (hoje, na bandeja): ícone 18 e, embaixo, a bateria em `bar-value`. Cor só para estado.
 
 **Pop-up (340 px).** Cabeçalho, abas com as seções da janela e «Abrir janela». Como ficou em [INTERFACE.md](INTERFACE.md).
 

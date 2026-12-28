@@ -1,68 +1,87 @@
-/* Janela do Eltob Link (GTK4), com os tokens do Padrão Eltob. */
-window.link { background-color: {{base}}; color: {{text}}; font-size: 13px; }
-.link-side { padding: 12px; background-color: {{mantle}}; border-right: 1px solid rgba({{text.rgb}}, 0.10); }
-.link-nav > button { min-height: 30px; padding: 0 10px; border-radius: 12px; background: none; box-shadow: none; color: {{text}}; font-weight: 700; }
-.link-nav > button:hover { background-color: rgba({{blue.rgb}}, 0.16); }
-.link-nav > button:checked { background-color: rgba({{blue.rgb}}, 0.22); color: {{blue}}; }
-.link-count { padding: 0 8px; border-radius: 999px; background-color: {{blue}}; color: {{crust}}; font-size: 11px; font-weight: 700; }
-.link-screen { padding: 12px; min-height: 96px; border-radius: 16px; background-color: {{crust}}; color: {{subtext0}}; }
-.link-title { font-size: 15px; font-weight: 700; }
-.link-meta { font-size: 12px; color: {{subtext0}}; }
-.link-section { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: {{subtext0}}; }
-.link-figure { font-family: "JetBrains Mono"; font-size: 22px; font-weight: 700; font-feature-settings: "tnum"; }
-.link-card { padding: 12px; background-color: rgba({{surface0.rgb}}, 0.50); border: 1px solid rgba({{text.rgb}}, 0.10); border-radius: 16px; }
-.link-row { min-height: 40px; padding: 0 12px; border-radius: 12px; }
-.link-row:selected, .link-row.on { background-color: rgba({{blue.rgb}}, 0.22); }
-.link-badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; background-color: rgba({{blue.rgb}}, 0.16); color: {{blue}}; }
-.link-badge.ok { background-color: rgba({{ok.rgb}}, 0.16); color: {{ok}}; }
-.link-badge.warn { background-color: rgba({{warn.rgb}}, 0.16); color: {{warn}}; }
-.link-badge.crit { background-color: rgba({{crit.rgb}}, 0.16); color: {{crit}}; }
-button.link-btn { min-height: 36px; padding: 0 12px; border-radius: 12px; background: {{surface0}}; box-shadow: none; color: {{text}}; font-weight: 700; }
-button.link-btn.primary { background: {{blue}}; color: {{crust}}; }
-button.link-btn.danger { background: rgba({{crit.rgb}}, 0.16); color: {{crit}}; }
-entry.link-input { min-height: 36px; border-radius: 12px; background: {{crust}}; border: 1px solid {{surface2}}; box-shadow: none; }
-entry.link-input:focus-within { border: 2px solid {{blue}}; outline: none; }
-.link-bubble { padding: 8px 12px; border-radius: 16px; background-color: {{surface0}}; }
-.link-bubble.out { background-color: {{blue}}; color: {{crust}}; }
-.link-avatar { min-width: 36px; min-height: 36px; border-radius: 999px; background-color: {{surface1}}; font-weight: 700; }
-.link-thumb { border-radius: 12px; background-color: {{surface0}}; }
-.link-thumb.on { outline: 2px solid {{blue}}; outline-offset: -2px; }
-.link-drop { padding: 16px; border: 2px dashed {{surface2}}; border-radius: 16px; color: {{subtext0}}; }
-progressbar.link-progress trough, progressbar.link-progress progress { min-height: 4px; border-radius: 999px; }
-progressbar.link-progress trough { background-color: {{surface1}}; }
-progressbar.link-progress progress { background-color: {{blue}}; }
-.link-body { padding: 12px; }
-.link-head { min-height: 40px; padding: 0 4px; }
+/* Janela do Eltob Link (GTK4), no mesmo desenho das configurações das extensões (ui/ajustes.js, no Eltob UI). */
+window.link { background-color: {{mantle}}; color: {{text}}; font-size: 15px; }
+.link windowcontrols button { background: transparent; }
+
+/* lateral */
+.link-side { padding: 12px; background-color: {{crust}}; }
+.link-nav > button { min-height: 32px; padding: 0 12px; border-radius: {{canto.botao}}px; background: transparent; box-shadow: none; color: {{text}}; font-weight: 400; }
+.link-nav > button:hover { background-color: rgba({{veu.rgb}}, 0.12); }
+.link-nav > button:checked { background-color: {{accent}}; color: {{accent_ink}}; font-weight: 700; }
+.link-group { padding: 10px 12px 4px; font-size: 13px; color: {{subtext0}}; }
+.link-count { padding: 0 8px; border-radius: 999px; background-color: rgba({{veu.rgb}}, 0.17); font-size: 12px; font-weight: 700; }
+.link-nav > button:checked .link-count { background-color: rgba({{accent_ink.rgb}}, 0.16); }
+.link-battery { font-family: "JetBrains Mono", monospace; font-weight: 700; color: {{ok}}; }
+
+/* página */
+.link-body { padding: 16px 20px 20px; }
+.link-head { min-height: 44px; }
+.link-title { font-size: 22px; font-weight: 700; }
+.link-meta { font-size: 14px; color: {{subtext0}}; }
+.link-section { font-size: 14px; color: {{subtext0}}; }
 .link-name { font-weight: 700; }
-.link-seg { padding: 4px; border-radius: 12px; background-color: {{surface0}}; }
-.link-seg button { min-height: 28px; padding: 0 8px; border-radius: 8px; background: none; box-shadow: none; color: {{subtext0}}; font-size: 12px; font-weight: 700; }
-.link-seg button:checked { background-color: rgba({{blue.rgb}}, 0.22); color: {{blue}}; }
-.link-step { padding: 0 6px; min-width: 6px; min-height: 18px; border-radius: 999px; background-color: rgba({{blue.rgb}}, 0.16); color: {{blue}}; font-size: 11px; font-weight: 700; }
-button.link-btn:disabled { background: rgba({{surface0.rgb}}, 0.50); color: {{overlay1}}; }
-.link-text { font-size: 13px; }
-.link-photo { border-radius: 999px; }
-button.link-item { padding: 4px 0; border-radius: 12px; background: none; box-shadow: none; }
-button.link-item:hover { background-color: rgba({{surface1.rgb}}, 0.40); }
-button.link-item.on { background-color: rgba({{blue.rgb}}, 0.16); }
-button.link-tile { padding: 4px 0; border-radius: 12px; background-color: rgba({{surface0.rgb}}, 0.55); box-shadow: none; }
-button.link-btn.key { min-height: 36px; font-size: 15px; font-family: "JetBrains Mono", monospace; }
+.link-text { font-size: 15px; }
+.link-figure { font-family: "JetBrains Mono", monospace; font-size: 22px; font-weight: 700; }
+.link-hint { font-size: 14px; font-weight: 700; color: {{accent_text}}; }
+.link-badge { font-size: 14px; font-weight: 700; color: {{subtext0}}; }
+.link-badge.ok { color: {{ok}}; }
+.link-badge.warn { color: {{warn}}; }
+.link-badge.crit { color: {{crit}}; }
+.link-card { padding: 14px; background-color: rgba({{veu.rgb}}, {{veu.cartao}}); border-radius: {{canto.cartao}}px; }
+.link-screen { padding: 14px; min-height: 96px; border-radius: {{canto.cartao}}px; background-color: {{crust}}; color: {{subtext0}}; }
+
+/* linhas */
+.link-row { min-height: 40px; padding: 0 12px; border-radius: 12px; }
+.link-side .link-row { padding: 0; }
+.link-row:selected, .link-row.on, button.link-item.on { background-color: rgba({{accent.rgb}}, 0.18); }
+button.link-item, button.link-tile { padding: 4px 0; border-radius: 12px; background: transparent; box-shadow: none; color: {{text}}; font-weight: 400; }
+button.link-tile { background-color: rgba({{veu.rgb}}, {{veu.cartao}}); }
+button.link-item:hover, button.link-tile:hover { background-color: rgba({{veu.rgb}}, 0.12); }
+
+/* controles */
+button.link-btn { min-height: 36px; padding: 0 8px; border-radius: {{canto.botao}}px; background: rgba({{veu.rgb}}, 0.09); box-shadow: none; color: {{text}}; font-size: 14px; font-weight: 400; }
+button.link-btn:hover { background: rgba({{veu.rgb}}, 0.17); }
+button.link-btn.primary { background: {{accent}}; color: {{accent_ink}}; font-weight: 700; }
+button.link-btn.primary:hover { background: {{accent_press}}; }
+button.link-btn.danger { background: rgba({{red.rgb}}, 0.24); }
+button.link-btn.danger:hover { background: rgba({{red.rgb}}, 0.38); }
+button.link-btn:disabled { background: rgba({{veu.rgb}}, 0.05); color: {{apagado}}; }
+button.link-btn.key { font-size: 18px; font-family: "JetBrains Mono", monospace; }
+.link button:focus-visible, .link switch:focus-visible { outline: 2px solid {{text}}; outline-offset: 1px; }
+entry.link-input { min-height: 36px; border-radius: 12px; background: {{crust}}; border: none; box-shadow: none; outline: none; }
+entry.link-input:focus-within { outline: 2px solid {{text}}; outline-offset: -2px; }
+.link-seg { padding: 4px; border-radius: {{canto.botao}}px; background-color: rgba({{veu.rgb}}, {{veu.cartao}}); }
+.link-seg button { min-height: 30px; padding: 0 12px; border-radius: {{canto.dentro}}px; background: transparent; box-shadow: none; color: {{text}}; font-weight: 400; }
+.link-seg button:hover { background-color: rgba({{veu.rgb}}, 0.12); }
+.link-seg button:checked { background-color: {{accent}}; color: {{accent_ink}}; font-weight: 700; }
+.link switch { background-color: rgba({{veu.rgb}}, 0.17); }
+.link switch > slider { background-color: {{text}}; }
+.link switch:checked { background-color: {{accent}}; }
+.link switch:checked > slider { background-color: {{accent_ink}}; }
+progressbar.link-progress trough, progressbar.link-progress progress { min-height: 5px; border-radius: 3px; }
+progressbar.link-progress trough { background-color: rgba({{veu.rgb}}, 0.14); }
+progressbar.link-progress progress { background-color: {{accent}}; }
+
+/* conversas, fotos e passos */
 .link-bubble { padding: 8px 12px; border-radius: 16px; }
-.link-bubble.in { background-color: {{surface0}}; }
-.link-bubble.out { background-color: {{blue}}; color: {{crust}}; }
-.link-drop { padding: 24px 12px; border-radius: 16px; border: 2px dashed {{surface1}}; }
-.link-thumb { border-radius: 12px; }
-.link switch:checked { background-color: {{blue}}; }
-.link switch:checked > slider { background-color: {{crust}}; }
+.link-bubble.in { background-color: rgba({{veu.rgb}}, {{veu.botao}}); }
+.link-bubble.out { background-color: {{accent}}; color: {{accent_ink}}; }
+.link-avatar { min-width: 36px; min-height: 36px; border-radius: 999px; background-color: rgba({{veu.rgb}}, 0.17); font-weight: 700; }
+.link-photo { border-radius: 999px; }
+.link-thumb { border-radius: 12px; background-color: rgba({{veu.rgb}}, {{veu.cartao}}); }
+.link-thumb.on { outline: 2px solid {{accent}}; outline-offset: -2px; }
 .link-app { padding: 12px 4px; }
-.link-group { padding: 6px 10px 2px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: {{subtext0}}; }
-.link-battery { font-family: "JetBrains Mono"; font-size: 12px; font-weight: 700; color: {{ok}}; }
-.link-hint { font-size: 12px; font-weight: 700; color: {{blue}}; }
-.link-pad { min-width: 30px; min-height: 22px; padding: 2px 8px; border-radius: 999px; background-color: {{surface0}}; font-size: 11px; font-weight: 700; }
-.link-pad.round { min-width: 36px; min-height: 36px; padding: 0; font-size: 13px; }
-.link-pad.on { background-color: {{blue}}; color: {{crust}}; }
+.link-drop { padding: 24px 12px; border-radius: {{canto.cartao}}px; border: 2px dashed {{surface2}}; color: {{subtext0}}; }
+.link-step { padding: 0 6px; min-width: 8px; min-height: 20px; border-radius: 999px; background-color: rgba({{veu.rgb}}, 0.12); font-size: 13px; font-weight: 700; }
+
+/* o controle de jogo desenhado */
+.link-pad { min-width: 30px; min-height: 22px; padding: 2px 8px; border-radius: 999px; background-color: rgba({{veu.rgb}}, {{veu.botao}}); font-size: 13px; font-weight: 700; }
+.link-pad.round { min-width: 36px; min-height: 36px; padding: 0; }
+.link-pad.on { background-color: {{accent}}; color: {{accent_ink}}; }
 .link-padarea { padding: 16px 8px; }
 .link-stick { border-radius: 999px; background-color: {{crust}}; }
-.link-knob { border-radius: 999px; background-color: {{blue}}; }
+.link-knob { border-radius: 999px; background-color: {{accent}}; }
+
+/* terminal */
 @define-color link_term_bg {{crust}};
 @define-color link_term_fg {{text}};
 @define-color link_term_0 {{surface1}};
@@ -73,4 +92,4 @@ button.link-btn.key { min-height: 36px; font-size: 15px; font-family: "JetBrains
 @define-color link_term_5 {{pink}};
 @define-color link_term_6 {{teal}};
 @define-color link_term_7 {{subtext0}};
-.link-term { padding: 8px; border-radius: 16px; background-color: {{crust}}; }
+.link-term { padding: 8px; border-radius: {{canto.cartao}}px; background-color: {{crust}}; }

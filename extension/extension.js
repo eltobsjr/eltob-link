@@ -11,12 +11,15 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {DOCK_APP, Dock} from './dock.js';
 import {TABS, mayShare, view} from './model.js';
+import {Janela} from './janela.js';
+import * as p from './pecas.js';
 import {PANES} from './tabs.js';
 import {Tema} from './tema.js';
-import {button, card, hbox, icon, label, paragraph, row, vbox} from './widgets.js';
+import {button, card, paragraph, row, vbox} from './widgets.js';
 
 const BUS = 'io.github.eltobsjr.Link';
 const PATH = '/io/github/eltobsjr/Link';
+const WIDTH = 440, MAX_LIST = 480;
 
 const Indicator = GObject.registerClass(
 class LinkIndicator extends PanelMenu.Button {
@@ -45,44 +48,11 @@ class LinkIndicator extends PanelMenu.Button {
         });
 
         const bar = new St.BoxLayout({style_class: 'panel-status-menu-box'});
-        this._barIcon = icon('phone', 18);
-        this._barIcon.add_style_class_name('link-bar-icon');
-        this._barValue = new St.Label({style_class: 'link-bar-value', y_align: Clutter.ActorAlign.CENTER, visible: false});
+        this._barIcon = new St.Icon({style_class: 'system-status-icon', icon_name: 'phone-symbolic'});
+        this._barValue = new St.Label({y_align: Clutter.ActorAlign.CENTER, visible: false});
         bar.add_child(this._barIcon);
         bar.add_child(this._barValue);
         this.add_child(bar);
-
-        this.menu.box.add_style_class_name('link-pop');
-        this._head = vbox('link-pop-body');
-        this._tabs = hbox('link-tabs');
-        this._tabName = label('', 'link-section');
-        this._body = vbox('link-pop-body');
-        this._scroll = new St.ScrollView({style_class: 'link-scroll', hscrollbar_policy: St.PolicyType.NEVER,
-            overlay_scrollbars: true, child: this._body});
-        this._foot = vbox('link-pop-body');
-        const root = vbox('link-pop-body');
-        for (const part of [this._head, this._tabs, this._tabName, this._scroll, this._foot])
-            root.add_child(part);
-        this.menu.box.add_child(root);
-        this._tabButtons = new Map(TABS.map(([id, name, glyph]) => {
-            const b = new St.Button({style_class: 'link-tab', child: icon(glyph, 16), can_focus: true,
-                x_expand: true, x_align: Clutter.ActorAlign.CENTER, accessible_name: name});
-            b.connect('clicked', () => this.showTab(id));
-            this._tabs.add_child(b);
-            return [id, b];
-        }));
-        this.menu.connect('open-state-changed', (_m, open) => {
-            if (!open)
-                return;
-            // o serviço caiu? abrir o menu o traz de volta
-            if (this._proxy && !this._proxy.g_name_owner)
-                this._call('Refresh', null, true);
-            const monitor = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
-            const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-            this._scroll.style = `height: ${Math.max(240, Math.min(500, Math.floor(monitor.height / scale) - 260))}px;`;
-            if (this.view.near)
-                PANES[this._tab].open?.(this);
-        });
 
         Gio.DBusProxy.new_for_bus(Gio.BusType.SESSION, Gio.DBusProxyFlags.NONE, null, BUS, PATH, BUS, this._cancel,
             (_src, res) => {
@@ -186,21 +156,68 @@ class LinkIndicator extends PanelMenu.Button {
         this.state = this._state;
         this._barValue.text = v.bar.text;
         this._barValue.visible = v.bar.text !== '';
-        this._barValue.style_class = `link-bar-value ${v.bar.state}`;
-        if (v.bar.off)
-            this._barIcon.add_style_class_name('off');
-        else
-            this._barIcon.remove_style_class_name('off');
+        this._barValue.style_class = `link-barra ${v.bar.state}`;
+        this._barIcon.opacity = v.bar.off ? 128 : 255;
         this.accessible_name = `Celular: ${v.subtitle}`;
 
+        if (!this._body)
+            return;                 // com o painel fechado só o ícone muda
         this._head.destroy_all_children();
         this._head.add_child(this._header(v));
         this._tabs.visible = this._tabName.visible = v.near;
         this.rebuild();
     }
 
+    /** O painel (contrato da Janela): o celular, as abas e a aba aberta. */
+    contrato() {
+        return {larguras: [WIDTH], tudo: caixa => {
+            this._mount(caixa);
+            return {fecha: () => this._unmount()};
+        }};
+    }
+
+    _mount(caixa) {
+        this._head = vbox('link-topo');
+        this._tabs = p.linha('em-seg link-abas');
+        this._tabs.layout_manager.homogeneous = true;
+        this._tabButtons = new Map(TABS.map(([id, name, glyph]) => {
+            const b = new St.Button({style_class: 'em-seg-botao', child: p.icone(glyph, 18), can_focus: true, track_hover: true,
+                x_expand: true, accessible_name: name});
+            b.connect('clicked', () => this.showTab(id));
+            this._tabs.add_child(b);
+            return [id, b];
+        }));
+        this._tabName = p.subtitulo('');
+        this._body = vbox('link-lista');
+        const monitor = Main.layoutManager.findMonitorForActor(this) ?? Main.layoutManager.primaryMonitor;
+        this._scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, overlay_scrollbars: true, child: this._body,
+            style: `max-height: ${Math.max(240, Math.min(MAX_LIST, monitor.height - 330))}px;`});
+        this._foot = vbox('link-pe');
+        for (const part of [this._head, this._tabs, this._tabName, this._scroll, this._foot])
+            caixa.add_child(part);
+        this._signature = '';
+        // o serviço caiu? abrir o painel o traz de volta
+        if (this._proxy && !this._proxy.g_name_owner)
+            this._call('Refresh', null, true);
+        this._render();
+        if (this.view.near)
+            PANES[this._tab].open?.(this);
+    }
+
+    _unmount() {
+        this._detachThumbs();
+        this._fields.clear();
+        if (this._later)
+            GLib.source_remove(this._later);
+        this._later = 0;
+        this._head = this._tabs = this._tabName = this._body = this._scroll = this._foot = null;
+        this._tabButtons.clear();
+    }
+
     // redesenha o corpo só quando muda algo que a aba mostra (ou com `force`)
     rebuild(force = false) {
+        if (!this._body)
+            return;
         const v = this.view;
         const pane = PANES[this._tab];
         const signature = v.near
@@ -229,9 +246,13 @@ class LinkIndicator extends PanelMenu.Button {
         this._body.destroy_all_children();
         this._foot.destroy_all_children();
 
-        for (const [id, b] of this._tabButtons)
-            b.style_class = `link-tab ${id === this._tab ? 'on' : ''}`;
-        this._tabName.text = TABS.find(t => t[0] === this._tab)[1].toLocaleUpperCase();
+        for (const [id, name, glyph] of TABS) {
+            const b = this._tabButtons.get(id);
+            b.checked = id === this._tab;
+            b.child.pinta(glyph, b.checked ? 'tinta' : 'texto');
+            if (b.checked)
+                this._tabName.text = name;
+        }
         if (v.near) {
             for (const actor of pane.build(this))
                 this._body.add_child(actor);
@@ -257,6 +278,7 @@ class LinkIndicator extends PanelMenu.Button {
             });
         }
         this._target = target;
+        this._janela.logoAtualiza();        // a altura mudou
     }
 
     _buildAway(v) {
@@ -271,20 +293,14 @@ class LinkIndicator extends PanelMenu.Button {
             this._body.add_child(card('Não encontrado', [paragraph(v.status === 'offline'
                 ? 'Confira se o celular está na mesma rede e com o Eltob Link aberto.'
                 : 'Não consegui falar com o serviço de conexão neste PC.')]));
-            this._foot.add_child(row(button('Procurar de novo', 'refresh', () => this._call('Refresh', null), 'primary')));
+            this._foot.add_child(row(button('Procurar de novo', 'refaz', () => this._call('Refresh', null), 'primary')));
         }
     }
 
     _header(v) {
-        const head = hbox('link-head');
-        head.add_child(new St.Bin({style_class: 'link-tile', child: icon('phone', 18), y_align: Clutter.ActorAlign.CENTER}));
-        const titles = vbox('');
-        titles.add_child(label(v.name, 'link-title'));
-        titles.add_child(label(v.subtitle, 'link-meta'));
-        head.add_child(titles);
-        if (v.badge)
-            head.add_child(label(v.badge[0].toLocaleUpperCase(), `link-badge ${v.badge[1]}`, {y_expand: false}));
-        return head;
+        const names = p.coluna('', p.texto(v.name, 'em-forte'), p.texto(v.subtitle, 'em-dica'));
+        return p.linha('em-item-corpo', p.icone('link', 22), names,
+            v.badge ? p.texto(v.badge[0], `link-selo ${v.badge[1]}`) : null);
     }
 
     // ---- o que as abas usam
@@ -345,14 +361,14 @@ class LinkIndicator extends PanelMenu.Button {
 
     // campo de texto com rascunho guardado por chave
     field(key, hint, onActivate = null, onChange = null) {
-        const entry = new St.Entry({style_class: 'link-input', hint_text: hint, text: this.draft(key),
-            can_focus: true, x_expand: true});
-        entry.clutter_text.connect('text-changed', () => {
-            this._drafts.set(key, entry.text);
-            onChange?.();
-        });
-        if (onActivate)
-            entry.clutter_text.connect('activate', () => onActivate());
+        let ready = false;
+        const entry = p.campo(hint, text => {
+            this._drafts.set(key, text);
+            if (ready)
+                onChange?.();
+        }, onActivate && (() => onActivate()), null);
+        entry.text = this.draft(key);
+        ready = true;
         this._fields.set(key, entry);
         return entry;
     }
@@ -469,6 +485,7 @@ class LinkIndicator extends PanelMenu.Button {
     }
 
     destroy() {
+        this._janela.destroy();
         this._watchClipboard(false);
         this._cancel.cancel();
         this._dock.destroy();
@@ -489,8 +506,9 @@ class LinkIndicator extends PanelMenu.Button {
 
 export default class EltobLinkExtension extends Extension {
     enable() {
-        this._tema = new Tema('link');
-        this._indicator = new Indicator();
+        this._tema = new Tema('link', () => this._indicator?._janela.pinta(this._tema.cores));
+        const ind = this._indicator = new Indicator();
+        ind._janela = new Janela({dono: ind, id: 'link', nome: 'Eltob Link', cores: this._tema.cores, contrato: () => ind.contrato()});
         Main.panel.addToStatusArea(this.uuid, this._indicator);
     }
 

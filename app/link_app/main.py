@@ -34,7 +34,7 @@ class Window(Adw.ApplicationWindow):
             nav.append(tab)
             self.tabs[name], self.counts[name] = tab, count
         for group, entries in model.NAV:
-            nav.append(label(group.upper(), 'link-group'))
+            nav.append(label(group, 'link-group'))
             for entry in entries:
                 item(*entry)
         nav.append(box(vexpand=True))
@@ -65,7 +65,8 @@ class Window(Adw.ApplicationWindow):
             'chamadas': self.calls, 'fotos': pages_media.Photos(self), 'arquivos': pages_media.Files(self),
             'apps': pages_desk.Apps(self), 'tela': pages_desk.PhoneScreen(self), 'controles': pages_desk.Controls(self),
             'segunda': pages_hub.SecondScreen(self), 'jogo': pages_hub.GamepadPage(self),
-            'terminal': pages_hub.TerminalPage(self), 'som': pages_hub.SpeakerPage(self), 'ajustes': settings, 'pareamento': pages.Pairing(self)}
+            'terminal': pages_hub.TerminalPage(self), 'som': pages_hub.SpeakerPage(self), 'ajustes': settings,
+            'pareamento': pages.Pairing(self)}
         self.drawn = {}           # página -> dados com que foi desenhada
         self.asked = None         # página para a qual os dados já foram pedidos
         self.result_seq = None

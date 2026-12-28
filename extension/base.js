@@ -35,6 +35,18 @@ export class Cesto {
         return this._guarda(f => GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, f), fn);
     }
 
+    /** Repete `fn` a cada `ms` até o cesto esvaziar ou `tira` ser chamado. */
+    repete(ms, fn) {
+        if (this.vazio)
+            return 0;
+        const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+            fn();
+            return GLib.SOURCE_CONTINUE;
+        });
+        this._ids.add(id);
+        return id;
+    }
+
     /** Desiste de uma espera. Pode ser chamado com 0 ou com uma que já aconteceu. */
     tira(id) {
         if (this._ids.delete(id))
@@ -127,4 +139,18 @@ export function gravaJson(caminho, dados) {
         console.error(`eltob: não gravei ${GLib.path_get_basename(caminho)}: ${e.message}`);
         return false;
     }
+}
+
+const guardados = new Map();
+
+/**
+ * As configurações da extensão `de`, ou as de um esquema do sistema, uma só vez por sessão. Ficam vivas de propósito: se o GJS
+ * descarta um Gio.Settings no instante em que o dconf avisa uma mudança, os dois se esperam para sempre e o Shell congela.
+ * Solte os sinais ao desligar.
+ */
+export function ajustesDe(de) {
+    const nome = de.uuid ?? de;
+    if (!guardados.has(nome))
+        guardados.set(nome, de.uuid ? de.getSettings() : new Gio.Settings({schema_id: de}));
+    return guardados.get(nome);
 }

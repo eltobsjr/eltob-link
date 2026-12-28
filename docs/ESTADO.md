@@ -1,12 +1,12 @@
 # Estado do Eltob Link
 
-Atualizado em 2026-12-26. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
+Atualizado em 2026-12-28. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
 
 ## Onde paramos
 
 **Novo (2026-12-25): Caixa de som** ([CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)), o som do PC no celular e o contrário, por USB, Wi-Fi ou Bluetooth. Instalada no PC e no celular; o som do PC no celular por Wi-Fi funcionou em uso. O atraso por Wi-Fi foi baixado em 2026-12-26 (ver «Próximos passos»). O que segue é o estado de antes dela.
 
-Tudo está na `main` (desde 2026-12-14, sem PR). O CI falha no `make lint` desde o envio de 2026-12-25 (o último verde é o `0ea5ce6`): 5 avisos do `ruff`, 1 em `app/link_app/main.py` e 4 em `scripts/eltob-setup.py`, que é cópia da Eltob UI e se corrige lá. Instalado no PC e no celular, com o `eltob-linkd` reiniciado.
+Tudo está na `main` (desde 2026-12-14, sem PR). O CI ficou vermelho de 2026-12-25 a 2026-12-28 por avisos do `ruff`, já corrigidos; rode `make lint` antes de enviar. Instalado no PC e no celular, com o `eltob-linkd` reiniciado.
 
 O que entrou no dia 14:
 
@@ -31,7 +31,7 @@ Antes disso (PRs [#1](https://github.com/eltobsjr/eltob-link/pull/1) e [#2](http
 
 O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral. O repositório é público: https://github.com/eltobsjr/eltob-link.
 
-Última verificação (2026-12-26): `make check`, `make test` (137 testes Python e 9 de Node), os 6 do `DriftTest` e `make apk` sem erro; o APK está instalado no celular. O `make lint` falha (ver «Onde paramos»).
+Última verificação (2026-12-26): `make check`, `make test` (137 testes Python e 9 de Node), os 6 do `DriftTest` e `make apk` sem erro; o APK está instalado no celular. Em 2026-12-28, `make check`, `make lint` e `make test` sem erro no PC.
 
 ## Próximos passos
 
@@ -39,18 +39,17 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 Depois:
 
-1. **Deixar o CI verde:** corrigir os 5 avisos do `ruff`.
-2. **Sair da sessão e entrar de novo**, para o pop-up carregar a versão nova.
-3. Passar pela lista «A confirmar em uso».
-4. Só então divulgar. Faltam capturas do Espelhar aqui no README, e uma primeira versão marcada (tag e release) ajudaria quem chega.
-5. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
+1. **Sair da sessão e entrar de novo**, para o pop-up carregar a versão nova.
+2. Passar pela lista «A confirmar em uso».
+3. Só então divulgar. Faltam capturas do Espelhar aqui no README, e uma primeira versão marcada (tag e release) ajudaria quem chega.
+4. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
 
 ## Armadilhas já conhecidas
 
 - Saída de som criada pelo `pw-record` anda no relógio do alto-falante do PC e perde ~20 ms a cada engasgo dele: use `module-null-sink`.
 - O `pw-record` junta 21 ms antes de escrever num pipe: `stdbuf -o0`.
 - `PR_SET_PDEATHSIG` vale para a thread que criou o filho, não para o processo.
-- O `test_css` confere duas escalas de letra e de cantos: a do Clássico e a da Moldura, que vem do `desenho.py` da Eltob UI. Tamanho novo na Moldura entra nas duas pontas.
+- O `test_css` confere a escala de letra e de cantos só do que é nosso; o bloco `@pecas` do pop-up é gerado no Eltob UI.
 - Pico de atraso no Wi-Fi pode ser busca de redes, no PC ou no celular: compare com `iw event -t` antes de culpar a rede ou a economia de energia.
 - O `openh264enc` só respeita o bitrate com `enable-frame-skip=true`.
 - O pop-up do Shell fica acima de qualquer janela: não dá para pôr uma janela dentro dele (por isso o `dock.js` desenha em volta).
@@ -60,14 +59,12 @@ Depois:
 
 ## Diferenças para o desenho e lacunas
 
-- No pop-up, a barra de rolagem passa por cima da borda dos cartões (visto nas capturas).
 - Na janela, «Ponto de acesso» só abre a tela dele no celular (sem interruptor), e a tela do celular não tem prévia ao vivo.
 - Não há a lista «Enviados hoje»: o KDE Connect não guarda histórico.
 - O espelhamento não se reabre sozinho depois que o celular cai ou o PC suspende.
 - A pasta das capturas (`capture_dir`) não tem campo na janela.
 - «Não perturbe junto com o PC»: duas mudanças muito rápidas podem perder a segunda.
 - O interruptor «Não perturbe» aparece desligado até a primeira ação.
-- O pop-up mediu 334 px (e não 340) na primeira abertura, no shell isolado.
 - No pop-up, o anexo de mensagem aparece como botão, sem miniatura; Ajustes traz só o principal.
 - LT e RT do controle são tudo ou nada; o jogo não faz o celular vibrar.
 - A janela marca com «1» a página do «PC no celular» em uso, o que o desenho não tinha.

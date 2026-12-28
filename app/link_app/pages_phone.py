@@ -49,7 +49,7 @@ class Notices(Page):
             return
         if self.by_app:
             for app in dict.fromkeys(n['app'] for n in items):
-                self.body.append(label(app.upper(), 'link-section'))
+                self.body.append(label(app, 'link-section'))
                 for n in (n for n in items if n['app'] == app):
                     self.body.append(self.notice(n))
         else:
@@ -259,7 +259,7 @@ class Calls(Page):
                                   button('Desligar', lambda: self.action('hangup'), 'danger')),
                           label('A conversa continua no celular.', 'link-meta', wrap=True)), 320)
         self.history = box(spacing=4)
-        history = card('', row(label('HISTÓRICO', 'link-section', hexpand=True),
+        history = card('', row(label('Histórico', 'link-section', hexpand=True),
                                button('', lambda: self.action('calllog'), 'icon', icon='view-refresh-symbolic',
                                       tooltip_text='Atualizar')), scrolled(self.history))
         self.search = entry('Procurar contato')

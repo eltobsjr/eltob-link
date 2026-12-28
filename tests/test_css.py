@@ -19,11 +19,11 @@ provider.load_from_string(sys.stdin.read())
 '''
 
 
-def render(template, palette='macchiato', accent='blue'):
+def render(template):
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / 'o.css'
         subprocess.run([sys.executable, str(ROOT / 'scripts/eltob-setup.py'), 'render', '--template', str(template),
-                        '--out', str(out), '--palette', palette, '--accent', accent], check=True)
+                        '--out', str(out)], check=True)
         return out.read_text()
 
 
@@ -33,20 +33,20 @@ class CssTest(unittest.TestCase):
             self.assertEqual(re.findall(r'#[0-9a-fA-F]{3,8}\b', t.read_text()), [], t.name)
 
     def test_type_and_radius_scale(self):
-        for t in TEMPLATES:
-            # a Moldura tem escala própria (eltob-ui/scripts/desenho.py); o resto do arquivo segue o Clássico
-            classic, _mark, frame = t.read_text().partition('/* @tema moldura */')
-            for text, fonts, radii in (
-                (classic, {'10', '11', '12', '13', '15', '22'}, {'8', '12', '16', '24', '999'}),
-                (frame, {'13', '14', '15', '18'}, {'11', '14', '18'}),
-            ):
-                self.assertLessEqual(set(re.findall(r'font-size: (\d+)px', text)), fonts, t.name)
-                self.assertLessEqual(set(re.findall(r'border-radius: (\d+)px', text)), radii, t.name)
+        popup, window = (t.read_text() for t in TEMPLATES)
+        # o bloco @pecas é gerado e se confere no Eltob UI; o que é nosso só usa os tokens de letra
+        ours, block, _rest = popup.partition('/* @pecas */')
+        self.assertTrue(block)
+        for name, text, fonts, radii in (
+            ('pop-up', ours, set(), {'10', '13', '14', '16', '18'}),
+            ('janela', window, {'12', '13', '14', '15', '18', '22'}, {'3', '12', '16', '999'}),
+        ):
+            self.assertLessEqual(set(re.findall(r'font-size: (\d+)px', text)), fonts, name)
+            self.assertLessEqual(set(re.findall(r'border-radius: (\d+)px', text)), radii, name)
 
-    def test_every_palette_renders(self):
+    def test_every_token_is_known(self):
         for t in TEMPLATES:
-            for palette in ('macchiato', 'frappe', 'mocha'):
-                self.assertNotIn('{{', render(t, palette))
+            self.assertNotIn('{{', render(t), t.name)
 
     def test_gtk_accepts_window_css(self):
         # processo à parte: o GTK se liga ao barramento da sessão, que não pode vazar para os outros testes

@@ -51,12 +51,12 @@ export class Dock {
     }
 
     _build() {
-        this._head = hbox('link-dock link-dock-head');
-        const name = label(this._actions.name(), 'link-title');
+        this._head = hbox('em-de-link link-doca link-doca-topo');
+        const name = label(this._actions.name(), 'em-titulo');
         name.x_expand = true;
         this._head.add_child(name);
-        this._head.add_child(button('', 'close', () => this._actions.stop(), 'danger', 'Encerrar'));
-        this._foot = new St.BoxLayout({style_class: 'link-dock link-dock-foot'});
+        this._head.add_child(button('', 'fecha', () => this._actions.stop(), 'danger', 'Encerrar'));
+        this._foot = new St.BoxLayout({style_class: 'em-de-link link-doca link-doca-pe'});
         const keys = row(...[['Voltar', 'back'], ['Início', 'home'], ['Recentes', 'recents']]
             .map(([text, key]) => button(text, '', () => this._actions.key(key))));
         keys.x_expand = true;

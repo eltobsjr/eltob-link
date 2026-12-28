@@ -1,8 +1,7 @@
-// Tema das extensões Eltob. Quem escolhe é a Central (ou o comando `eltob`), que deixa o resultado pronto em
-// ~/.config/eltob-theme/tema.json; aqui só se lê. Um tema tem duas partes:
-//   desenho  "moldura" ou "atual" (o clássico): uma classe na raiz da tela escolhe as regras do stylesheet.css
-//   cores    quando não são as de fábrica, uma folha pronta em folhas/<numero>/cores.css, que vale por cima
-// Sem arquivo, ou com ele ilegível, vale a Moldura de fábrica. Trocar não exige sair da sessão.
+// Tema das extensões Eltob: só cores. O desenho é um só, a Moldura. Quem escolhe é a Central (ou o comando `eltob`), que
+// deixa o resultado pronto em ~/.config/eltob-theme/tema.json; aqui só se lê. As cores de fábrica já estão no stylesheet.css
+// de cada extensão; as outras chegam numa folha à parte, folhas/<numero>/cores.css, que vale por cima.
+// Sem arquivo, ou com ele ilegível, vale a fábrica. Trocar não exige sair da sessão.
 //
 // Cada mexida nas classes da raiz ou nas folhas faz o GNOME refazer o estilo da tela inteira (cerca de 1 s). Por isso
 // as extensões não mexem sozinhas: dividem um Coordenador, criado pela primeira que liga e encerrado pela última.
@@ -15,29 +14,25 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const PASTA = GLib.build_filenamev([GLib.get_user_config_dir(), 'eltob-theme']);
 const ARQUIVO = GLib.build_filenamev([PASTA, 'tema.json']);
 const IDS = ['eltob-sidebar', 'nitro', 'eltob-clock', 'claude-usage', 'whatsapp-bridge', 'winv-clipboard', 'link', 'game-launcher'];
-const LUGAR = '_eltobTema1';     // muda se a forma do Coordenador mudar
+const LUGAR = '_eltobTema2';     // muda se a forma do Coordenador mudar
 
 /** Cores do tema em uso (nome → #rrggbb), para o que é desenhado por código. Vazio = as de fábrica. */
 export const cores = {};
 
-/** O que o arquivo pede: {de: {id: {nome, cores}}, folha}. */
+/** O que o arquivo pede: {de: {id: cores}, folha}. */
 function le() {
     let d = {};
     try {
         d = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(ARQUIVO)[1])) ?? {};
     } catch { /* sem arquivo ou ilegível: fábrica */ }
-    const vale = n => ['moldura', 'atual'].includes(n);
     const limpa = c => Object.fromEntries(Object.entries(c ?? {}).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(v)));
     let folha = null;
     if (/^[\w-]+$/.test(d.folhas ?? '')) {
         const f = GLib.build_filenamev([PASTA, 'folhas', d.folhas, 'cores.css']);
         folha = GLib.file_test(f, GLib.FileTest.EXISTS) ? f : null;
     }
-    const de = {};
-    for (const id of IDS) {
-        const nome = [d.extensoes?.[id], d.geral].find(vale) ?? 'moldura';
-        de[id] = {nome, cores: limpa(d.cores_de?.[id] ?? d.cores)};
-    }
+    // sem a folha, o que é desenhado por código também fica na cor de fábrica
+    const de = Object.fromEntries(IDS.map(id => [id, folha ? limpa(d.cores_de?.[id] ?? d.cores) : {}]));
     return {de, folha};
 }
 
@@ -46,7 +41,7 @@ class Coordenador {
         this._raiz = Main.layoutManager.uiGroup;
         this._clientes = new Set();
         // o que ficou do bloqueio de tela (ver `sai`)
-        this._classes = (this._raiz.style_class ?? '').split(/\s+/).filter(c => IDS.some(id => c.endsWith(`-${id}`)) && /^(cores|tema)-/.test(c));
+        this._classes = (this._raiz.style_class ?? '').split(/\s+/).filter(c => IDS.some(id => c.endsWith(`-${id}`)) && /^cores-/.test(c));
         this._folha = St.ThemeContext.get_for_stage(global.stage).get_theme().get_custom_stylesheets()
             .find(f => f.get_path()?.startsWith(`${PASTA}/folhas/`)) ?? null;
         this._poe(le());
@@ -70,7 +65,7 @@ class Coordenador {
     _poe(novo) {
         this._chave = JSON.stringify(novo);
         this.de = novo.de;
-        this._trocaClasses(IDS.flatMap(id => [`cores-${id}`, ...novo.de[id].nome === 'atual' ? [] : [`tema-${novo.de[id].nome}-${id}`]]));
+        this._trocaClasses(IDS.map(id => `cores-${id}`));
         this._trocaFolha(novo.folha);
     }
 
@@ -102,7 +97,7 @@ class Coordenador {
                 this._folha = f;
             } catch (e) {
                 console.error(`eltob: a folha de cores não abriu (${e.message}); ficam as de fábrica`);
-                Object.values(this.de).forEach(x => (x.cores = {}));
+                IDS.forEach(id => (this.de[id] = {}));
             }
         }
         ctx.set_theme(novo);
@@ -132,7 +127,7 @@ class Coordenador {
 }
 
 export class Tema {
-    /** `aoMudar(nome)` é chamado quando desenho ou cores mudam, já com tudo trocado. */
+    /** `aoMudar()` é chamado quando as cores mudam, já com tudo trocado. */
     constructor(id, aoMudar = null) {
         this._id = id;
         this._aoMudar = aoMudar;
@@ -147,11 +142,10 @@ export class Tema {
 
     _pega() {
         const meu = this._geral.de[this._id];
-        this.nome = meu.nome;
         this._chave = JSON.stringify(meu);
         for (const k of Object.keys(cores))
             delete cores[k];
-        Object.assign(cores, meu.cores);
+        Object.assign(cores, meu);
     }
 
     _chega() {
@@ -159,7 +153,7 @@ export class Tema {
             return;
         this._pega();
         try {
-            this._aoMudar?.(this.nome);
+            this._aoMudar?.();
         } catch (e) {
             logError(e, `eltob: ${this._id} não conseguiu trocar de tema`);
         }

@@ -1,110 +1,166 @@
-/* @id link */
-/* Padrão Eltob da barra lateral. O St não lê var(): os tokens são trocados pelo eltob-setup.py. */
-.link-bar-icon { icon-size: 18px; }
-.link-bar-value { font-family: "JetBrains Mono"; font-size: 13px; font-weight: 700; font-feature-settings: "tnum"; color: {{text}}; }
-.link-pop { width: 306px; min-width: 306px; padding: 16px; spacing: 8px; background-color: rgba({{mantle.rgb}}, 0.92); border: 1px solid rgba({{text.rgb}}, 0.10); border-radius: 24px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
-.link-tile { width: 36px; height: 36px; border-radius: 12px; background-color: rgba({{blue.rgb}}, 0.16); color: {{blue}}; }
-.link-tile StIcon { icon-size: 18px; }
-.link-title { font-size: 15px; font-weight: 700; color: {{text}}; }
-.link-meta { font-size: 12px; font-weight: 400; color: {{subtext0}}; }
-.link-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background-color: rgba({{blue.rgb}}, 0.16); color: {{blue}}; }
-.link-badge.ok { background-color: rgba({{ok.rgb}}, 0.16); color: {{ok}}; }
-.link-badge.warn { background-color: rgba({{warn.rgb}}, 0.16); color: {{warn}}; }
-.link-badge.crit { background-color: rgba({{crit.rgb}}, 0.16); color: {{crit}}; }
-.link-card { background-color: rgba({{surface0.rgb}}, 0.50); border: 1px solid rgba({{text.rgb}}, 0.10); border-radius: 16px; padding: 12px; spacing: 8px; }
-.link-card.warn { background-color: rgba({{warn.rgb}}, 0.16); border-color: transparent; }
-.link-section { font-size: 11px; font-weight: 700; color: {{subtext0}}; }
-.link-figure { font-family: "JetBrains Mono"; font-size: 22px; font-weight: 700; font-feature-settings: "tnum"; color: {{text}}; }
-.link-row { min-height: 40px; spacing: 8px; border-radius: 12px; padding: 0 12px; spacing: 8px; font-size: 13px; }
-.link-row:hover { background-color: rgba({{blue.rgb}}, 0.16); }
-.link-btn { height: 36px; border-radius: 12px; background-color: {{surface0}}; color: {{text}}; font-size: 13px; font-weight: 700; padding: 0 12px; }
-.link-btn StIcon { icon-size: 16px; }
-.link-btn:hover, .link-btn:focus { background-color: rgba({{blue.rgb}}, 0.16); }
-.link-btn.primary { background-color: {{blue}}; color: {{crust}}; }
-.link-btn:insensitive, .link-btn.primary:insensitive { background-color: rgba({{surface0.rgb}}, 0.50); color: {{overlay1}}; }
-.link-head { spacing: 12px; padding: 0 4px 4px; }
-.link-grid { spacing: 8px; }
-.link-btns { spacing: 8px; }
-.link-btn.icon { width: 36px; padding: 0; }
-.link-btn-box { spacing: 8px; }
-.link-avatar { width: 36px; height: 36px; border-radius: 999px; background-color: {{surface1}}; font-size: 13px; font-weight: 700; color: {{text}}; }
-.link-name { font-size: 13px; font-weight: 700; color: {{text}}; }
-.link-bar-value.warn { color: {{warn}}; }
-.link-bar-value.crit { color: {{crit}}; }
-.link-bar-icon.off { color: {{overlay1}}; }
-.link-pop-body { spacing: 8px; }
-.link-figure-line { spacing: 4px; }
-.link-tabs { spacing: 0; }
-.link-tab { width: 34px; height: 34px; border-radius: 12px; color: {{subtext0}}; }
-.link-tab:hover, .link-tab:focus { background-color: rgba({{blue.rgb}}, 0.16); }
-.link-tab.on { background-color: {{blue}}; color: {{crust}}; }
-.link-scroll { height: 500px; }
-.link-card .link-row { padding: 0; }
-.link-card .link-item .link-row { padding: 0 4px; }
-.link-input { height: 20px; padding: 7px 12px; border-radius: 12px; font-size: 13px; background-color: {{crust}}; color: {{text}}; border: 1px solid rgba({{text.rgb}}, 0.10); caret-color: {{text}}; selection-background-color: {{blue}}; selected-color: {{crust}}; }
-.link-input:focus { border-color: {{blue}}; }
-.link-item { border-radius: 12px; }
-.link-item:hover, .link-item:focus { background-color: rgba({{blue.rgb}}, 0.16); }
-.link-list { spacing: 4px; }
-.link-bubble { max-width: 230px; border-radius: 16px; padding: 8px 12px; font-size: 13px; background-color: {{surface0}}; color: {{text}}; }
-.link-bubble.out { background-color: {{blue}}; color: {{crust}}; }
-.link-text { font-size: 13px; color: {{text}}; }
-.link-btn.danger { background-color: rgba({{crit.rgb}}, 0.16); color: {{crit}}; }
-.link-btn.key { font-family: "JetBrains Mono"; font-size: 15px; }
-.link-thumb { width: 98px; height: 98px; border-radius: 8px; background-color: {{surface0}}; }
-.link-thumb:hover, .link-thumb:focus { background-color: rgba({{blue.rgb}}, 0.16); }
-.link-thumbs { spacing: 4px; }
-.link-tile-app { border-radius: 12px; padding: 6px 8px; background-color: rgba({{surface0.rgb}}, 0.50); }
-.link-tile-app:hover, .link-tile-app:focus { background-color: rgba({{blue.rgb}}, 0.16); }
-.link-switch { width: 34px; height: 18px; padding: 2px; border-radius: 999px; background-color: {{surface1}}; }
-.link-switch.on { background-color: {{blue}}; }
-.link-knob { width: 18px; height: 18px; border-radius: 999px; background-color: {{text}}; }
-.link-switch.on .link-knob { background-color: {{crust}}; }
-.link-dock { padding: 8px 12px; spacing: 8px; background-color: {{mantle}}; border: 1px solid rgba({{text.rgb}}, 0.10); }
-.link-dock-head { border-radius: 24px 24px 0 0; }
-.link-dock-foot { border-radius: 0 0 24px 24px; }
-
-/* @tema moldura */
-/* Só aparência, com as mesmas peças do Clássico. Gerado por eltob-ui/scripts/desenho.py: mude lá. */
-.link-title { font-size: {{letra.titulo}}px; }
-.link-meta, .link-badge { font-size: {{letra.nota}}px; }
-.link-name, .link-text, .link-bubble { font-size: {{letra.apoio}}px; }
-.link-section { font-size: {{letra.nota}}px; letter-spacing: 0; }
-.link-tile { border-radius: {{canto.botao}}px; }
-.link-card { background-color: rgba({{veu.rgb}}, {{veu.cartao}}); border: 1px solid transparent; border-radius: {{canto.cartao}}px; }
-.link-tabs { background-color: rgba({{veu.rgb}}, {{veu.cartao}}); border-radius: {{canto.botao}}px; }
-.link-tab { border-radius: {{canto.dentro}}px; color: {{text}}; }
-.link-tab:hover { background-color: rgba({{veu.rgb}}, {{veu.passa}}); color: {{text}}; }
-.link-tab:focus { background-color: rgba({{veu.rgb}}, {{veu.passa}}); box-shadow: inset 0 0 0 2px {{accent}}; }
-.link-tab.on { background-color: {{accent}}; color: {{accent_ink}}; border-color: transparent; }
-.link-tab.on:focus { background-color: {{accent}}; box-shadow: inset 0 0 0 2px {{accent_ink}}; }
-.link-btn { background-color: rgba({{veu.rgb}}, {{veu.botao}}); border-radius: {{canto.botao}}px; }
-.link-btn:hover { background-color: rgba({{veu.rgb}}, {{veu.forte}}); }
-.link-btn:focus { box-shadow: inset 0 0 0 2px {{accent}}; }
-.link-btn.primary { background-color: {{accent}}; color: {{accent_ink}}; }
-.link-btn.primary:hover { background-color: {{accent_press}}; }
-.link-btn.primary:focus { background-color: {{accent_press}}; box-shadow: inset 0 0 0 2px {{accent_ink}}; }
-.link-btn.danger { background-color: rgba({{red.rgb}}, 0.24); color: {{text}}; }
-.link-btn.danger:hover { background-color: rgba({{red.rgb}}, 0.38); }
-.link-btn.danger:focus { background-color: rgba({{red.rgb}}, 0.38); box-shadow: inset 0 0 0 2px {{text}}; }
-.link-item, .link-tile-app { border-radius: {{canto.botao}}px; }
-.link-item:hover, .link-tile-app:hover { background-color: rgba({{veu.rgb}}, {{veu.passa}}); }
-.link-item:focus, .link-tile-app:focus { background-color: rgba({{veu.rgb}}, {{veu.passa}}); box-shadow: inset 0 0 0 2px {{accent}}; }
-.link-input { background-color: rgba({{veu.rgb}}, {{veu.botao}}); border-color: transparent; border-radius: {{canto.botao}}px; font-size: 14px; }
-.link-input:focus { border-color: {{accent}}; }
-.link-pop { width: 340px; min-width: 340px; padding: 18px; spacing: 10px; background-color: {{mantle}}; border: none; border-radius: 0 30px 30px 0; box-shadow: none; }
-.link-pop-body { spacing: 10px; }
-.link-tabs { padding: 4px; }
-.link-card { padding: 14px; }
-.link-card.warn { background-color: rgba({{warn.rgb}}, 0.14); }
-.link-btn { height: 38px; font-size: 14px; }
-.link-btn.icon { width: 38px; }
-.link-btn:insensitive, .link-btn.primary:insensitive { background-color: rgba({{veu.rgb}}, 0.05); color: {{apagado}}; }
-.link-tile-app { background-color: rgba({{veu.rgb}}, {{veu.cartao}}); }
-.link-tile-app:hover, .link-tile-app:focus { background-color: rgba({{veu.rgb}}, {{veu.forte}}); }
-.link-switch:focus { box-shadow: 0 0 0 2px {{text}}; }
-.link-switch.on { background-color: {{accent}}; }
-.link-switch.on .link-knob { background-color: {{accent_ink}}; }
-.link-bubble.out { background-color: {{accent}}; color: {{accent_ink}}; }
-.link-dock { border: none; }
+/* Eltob Link. O estilo das peças é gerado: a origem é ui/pecas.tpl.css, no Eltob UI. */
+.link-barra { font-weight: 700; margin-left: 6px; }
+.link-barra.warn { color: {{warn}}; }
+.link-barra.crit { color: {{crit}}; }
+.link-topo { margin-bottom: 14px; }
+.em-de-link .em-seg.link-abas { margin-top: 0; }
+.link-selo { font-size: {{letra.apoio}}px; font-weight: 700; color: {{subtext0}}; }
+.link-selo.ok { color: {{ok}}; }
+.link-selo.warn { color: {{warn}}; }
+.link-selo.crit { color: {{crit}}; }
+.link-lista, .link-fila { spacing: 8px; }
+.link-pe { margin-top: 12px; }
+.link-cartao { spacing: 10px; }
+.link-cartao.warn { background-color: rgba({{warn.rgb}}, 0.14); }
+.link-linha { min-height: 40px; }
+.em-de-link .em-seg-botao.link-botao { padding: 8px 10px; min-height: 22px; }
+.em-de-link .em-seg-botao.link-comum { background-color: rgba({{veu.rgb}}, {{veu.botao}}); }
+.em-de-link .em-seg-botao.link-comum:hover { background-color: rgba({{veu.rgb}}, {{veu.forte}}); }
+.em-de-link .em-seg-botao.link-comum:insensitive { background-color: rgba({{veu.rgb}}, 0.04); }
+.link-botao-corpo { spacing: 8px; }
+.link-tecla { font-family: "JetBrains Mono", monospace; font-size: {{letra.titulo}}px; }
+.link-foto { width: 36px; height: 36px; border-radius: 18px; background-color: rgba({{veu.rgb}}, 0.17); }
+.link-app { border-radius: {{canto.botao}}px; padding: 6px 10px; background-color: rgba({{veu.rgb}}, {{veu.cartao}}); }
+.link-app:hover { background-color: rgba({{veu.rgb}}, {{veu.forte}}); }
+.link-app:focus, .link-mini:focus, .link-chave:focus { box-shadow: inset 0 0 0 2px {{text}}; }
+.link-app .link-foto { width: 28px; height: 28px; border-radius: 14px; }
+.link-aberto { color: {{accent_text}}; }
+.link-fala { max-width: 290px; border-radius: 16px; padding: 8px 12px; background-color: rgba({{veu.rgb}}, {{veu.botao}}); color: {{text}}; }
+.link-fala.out { background-color: {{accent}}; color: {{accent_ink}}; }
+.link-mini { width: 124px; height: 110px; border-radius: {{canto.dentro}}px; background-color: rgba({{veu.rgb}}, {{veu.cartao}}); }
+.link-chave { width: 40px; height: 22px; padding: 2px; border-radius: 13px; background-color: rgba({{veu.rgb}}, 0.17); }
+.link-chave:checked { background-color: {{accent}}; }
+.link-bola { width: 20px; height: 20px; border-radius: 10px; background-color: {{text}}; }
+.link-chave:checked .link-bola { background-color: {{accent_ink}}; }
+.link-doca { padding: 8px 12px; spacing: 8px; background-color: {{mantle}}; color: {{text}}; }
+.link-doca-topo { border-radius: {{canto.janela}}px {{canto.janela}}px 0 0; }
+.link-doca-pe { border-radius: 0 0 {{canto.janela}}px {{canto.janela}}px; }
+/* @pecas */
+.em-de-link.em-ilha-junta, .em-de-link .em-ilha-junta { spacing: 0; }
+.em-de-link .em-num { font-family: "JetBrains Mono", monospace; font-size: {{letra.apoio}}px; font-weight: 700; color: {{text}}; }
+.em-de-link .em-rotulo { font-family: "JetBrains Mono", monospace; font-size: 12px; color: {{subtext0}}; }
+.em-de-link .em-hora { font-family: "JetBrains Mono", monospace; font-size: 25px; font-weight: 700; color: {{text}}; }
+.em-de-link.em-ilha-miolo .em-ocre, .em-de-link .em-ilha-miolo .em-ocre { color: {{accent}}; }
+.em-de-link .em-fio { width: 32px; height: 1px; background-color: rgba({{veu.rgb}}, 0.18); margin: 2px 0; }
+.em-de-link .em-parar { border-radius: {{canto.botao}}px; background-color: {{red}}; color: {{crust}}; font-size: 16px; font-weight: 700; padding: 10px; margin-bottom: 12px; }
+.em-de-link .em-parar:hover, .em-de-link .em-parar:focus { background-color: {{peach}}; }
+.em-de-link .em-ponto-ilha { width: 7px; height: 7px; border-radius: 4px; }
+.em-de-link.em-painel, .em-de-link .em-painel { background-color: {{mantle}}; color: {{text}}; font-family: Cantarell, sans-serif; font-size: 17px; }
+.em-de-link .em-borda { border: 1px solid {{surface2}}; }
+.em-de-link .em-corpo { padding: 18px 24px 24px 24px; }
+.em-de-link .em-topo { spacing: 8px; margin-bottom: 12px; min-height: 26px; }
+.em-de-link .em-titulo { font-size: {{letra.titulo}}px; font-weight: 700; }
+.em-de-link .em-dica { font-size: {{letra.apoio}}px; color: {{subtext0}}; }
+.em-de-link .em-tudo { border: 1px solid {{surface2}}; border-radius: {{canto.dentro}}px; padding: 4px 16px; min-height: 28px; font-size: 16px; color: {{text}}; }
+.em-de-link .em-tudo:hover, .em-de-link .em-tudo:active { background-color: rgba({{veu.rgb}}, 0.10); }
+.em-de-link .em-subtitulo { font-size: 16px; color: {{subtext0}}; margin: 18px 0 8px 0; }
+.em-de-link .em-nota { font-size: 16px; color: {{subtext0}}; margin-top: 12px; }
+.em-de-link .em-vazio { font-size: 16px; color: {{subtext0}}; }
+.em-de-link .em-erro { font-size: {{letra.apoio}}px; color: {{crit}}; margin-bottom: 12px; }
+.em-de-link .em-forte { font-weight: 700; }
+.em-de-link .em-duas { spacing: 32px; }
+.em-de-link .em-medida { spacing: 0; }
+.em-de-link .em-medida-nome { font-size: {{letra.apoio}}px; color: {{subtext0}}; }
+.em-de-link .em-medida-valor { font-family: "JetBrains Mono", monospace; font-size: 20px; font-weight: 700; padding: 2px 0; }
+.em-de-link .em-trilho { height: 5px; border-radius: 3px; background-color: rgba({{veu.rgb}}, 0.14); margin-top: 4px; }
+.em-de-link .em-cheio { height: 5px; border-radius: 3px; background-color: {{green}}; }
+.em-de-link .em-cheio.em-ouro { background-color: {{yellow}}; }
+.em-de-link .em-cheio.em-ocre { background-color: {{accent}}; }
+.em-de-link .em-cheio.em-brasa { background-color: {{red}}; }
+.em-de-link .em-grafico { margin-bottom: 0; }
+.em-de-link .em-bloco { padding: 12px 14px; border-radius: {{canto.cartao}}px; background-color: rgba({{veu.rgb}}, {{veu.cartao}}); }
+.em-de-link .em-bloco .em-subtitulo { margin: 0 0 8px 0; }
+.em-de-link .em-bloco .em-nota { margin-top: 0; }
+.em-de-link .em-bloco .em-seg, .em-de-link .em-bloco .em-alt, .em-de-link .em-bloco .em-avisos, .em-de-link .em-bloco .em-deslize { margin-top: 0; }
+.em-de-link .em-pe { font-size: {{letra.apoio}}px; color: {{subtext0}}; margin-top: 6px; }
+.em-de-link .em-legenda { spacing: 16px; margin-top: 8px; }
+.em-de-link .em-seg { spacing: 4px; padding: 4px; border-radius: {{canto.botao}}px; background-color: rgba({{veu.rgb}}, {{veu.cartao}}); margin-top: 16px; }
+.em-de-link .em-sem-margem { margin-top: 0; }
+.em-de-link .em-seg-botao { border-radius: {{canto.dentro}}px; padding: 8px 3px; font-size: 16px; color: {{text}}; }
+.em-de-link .em-seg-botao:hover { background-color: rgba({{veu.rgb}}, 0.10); }
+.em-de-link .em-seg-botao:active { background-color: rgba({{veu.rgb}}, 0.18); }
+.em-de-link .em-seg-botao:checked { background-color: {{accent}}; color: {{accent_ink}}; font-weight: 700; }
+.em-de-link .em-solo { background-color: rgba({{veu.rgb}}, 0.10); padding: 8px 18px; margin-top: 12px; }
+.em-de-link .em-alt { border-radius: {{canto.botao}}px; background-color: rgba({{veu.rgb}}, {{veu.botao}}); padding: 11px 14px; color: {{text}}; }
+.em-de-link .em-alt:hover { background-color: rgba({{veu.rgb}}, 0.15); }
+.em-de-link .em-alt-corpo { spacing: 12px; }
+.em-de-link .em-alt-nome { font-size: 17px; font-weight: 700; }
+.em-de-link .em-alt-sub { font-size: {{letra.apoio}}px; color: {{subtext0}}; }
+.em-de-link .em-alt:checked { background-color: {{accent}}; color: {{accent_ink}}; }
+.em-de-link .em-alt:checked .em-alt-sub { color: {{accent_ink}}; }
+.em-de-link .em-alt-seta { border-radius: 10px; padding: 6px 8px; min-height: 24px; min-width: 20px; }
+.em-de-link .em-alt-seta:hover, .em-de-link .em-alt-seta:focus { background-color: rgba(0, 0, 0, 0.16); }
+.em-de-link .em-escolha { border-radius: 12px; padding: 8px 10px; color: {{text}}; }
+.em-de-link .em-escolha:hover { background-color: rgba({{veu.rgb}}, 0.10); }
+.em-de-link .em-escolha-corpo { spacing: 12px; }
+.em-de-link .em-escolha-nome { font-size: 16px; font-weight: 700; }
+.em-de-link .em-bola { width: 10px; height: 10px; border-radius: 7px; border: 2px solid {{contorno}}; }
+.em-de-link .em-bola-on { background-color: {{green}}; border-color: {{green}}; }
+.em-de-link .em-acoes { spacing: 8px; margin-bottom: 4px; }
+.em-de-link .em-acao { border-radius: {{canto.botao}}px; background-color: rgba({{veu.rgb}}, {{veu.botao}}); padding: 10px 4px; font-size: {{letra.apoio}}px; color: {{text}}; }
+.em-de-link .em-acao:hover { background-color: rgba({{veu.rgb}}, {{veu.forte}}); }
+.em-de-link .em-acao:checked { background-color: rgba({{veu.rgb}}, 0.24); }
+.em-de-link .em-acao-corpo { spacing: 5px; }
+.em-de-link .em-tudo:focus, .em-de-link .em-seg-botao:focus, .em-de-link .em-alt:focus, .em-de-link .em-acao:focus, .em-de-link .em-escolha:focus { box-shadow: inset 0 0 0 2px {{text}}; }
+.em-de-link .em-tudo:focus, .em-de-link .em-seg-botao:focus, .em-de-link .em-escolha:focus { background-color: rgba({{veu.rgb}}, 0.26); }
+.em-de-link .em-seg-botao:checked:focus { background-color: {{accent}}; }
+.em-de-link .em-deslize { spacing: 14px; margin-top: 14px; }
+.em-de-link .em-deslize .slider { height: 24px; min-width: 120px; -barlevel-height: 10px; -barlevel-background-color: rgba({{veu.rgb}}, 0.15); -barlevel-border-width: 0; -barlevel-active-background-color: {{accent}}; -barlevel-active-border-width: 0; -barlevel-overdrive-color: {{red}}; -barlevel-overdrive-border-width: 0; -slider-handle-radius: 9px; -slider-handle-border-width: 0; color: {{accent}}; }
+.em-de-link .em-deslize.em-deslize-larga { spacing: 8px; margin-top: 8px; }
+.em-de-link .em-deslize.em-deslize-larga.em-sem-margem { margin-top: 0; }
+.em-de-link .em-deslize-botao { width: 36px; height: 36px; border-radius: 12px; }
+.em-de-link .em-deslize-botao:hover, .em-de-link .em-deslize-botao:active { background-color: rgba({{veu.rgb}}, 0.15); }
+.em-de-link .em-deslize-botao:focus { background-color: rgba({{veu.rgb}}, 0.26); box-shadow: inset 0 0 0 2px {{text}}; }
+.em-de-link .em-opcoes { spacing: 2px; margin-top: 10px; }
+.em-de-link .em-ajuste { margin-top: 12px; }
+.em-de-link .em-avisos { margin-top: 14px; }
+.em-de-link .em-aviso { spacing: 12px; padding: 4px 0; }
+.em-de-link .em-ponto { width: 9px; height: 9px; border-radius: 5px; }
+.em-de-link .em-lista-linha { spacing: 14px; padding: 7px 0; }
+.em-de-link .em-lista-meio { color: {{subtext0}}; }
+.em-de-link .em-lista-canto { font-size: {{letra.apoio}}px; color: {{subtext0}}; }
+.em-de-link .em-campo { border-radius: 12px; background-color: {{crust}} !important; padding: 10px 14px; color: {{text}}; border-width: 0; }
+.em-de-link .em-campo:focus { box-shadow: inset 0 0 0 2px {{text}} !important; }
+.em-de-link .em-contatos { spacing: 10px; }
+.em-de-link .em-semana { margin-bottom: 12px; }
+.em-de-link .em-dia { border-radius: 12px; padding: 7px 0; }
+.em-de-link .em-dia-on { background-color: {{accent}}; color: {{accent_ink}}; }
+.em-de-link .em-dia-nome { font-family: "JetBrains Mono", monospace; font-size: 14px; }
+.em-de-link .em-dia-num { font-family: "JetBrains Mono", monospace; font-size: {{letra.titulo}}px; font-weight: 500; }
+.em-de-link .em-cron { font-family: "JetBrains Mono", monospace; font-size: 24px; font-weight: 700; }
+.em-de-link .em-cal.calendar { margin: 0; padding: 0; border: none !important; background-color: transparent !important; box-shadow: none; }
+.em-de-link .em-cal.calendar .calendar-month-header .calendar-month-label { font-family: Cantarell, sans-serif; font-size: 16px; font-weight: 700; width: 9em; padding: 4px 0; color: {{text}} !important; }
+.em-de-link .em-cal.calendar .calendar-month-header .pager-button { height: 36px; width: 36px; border-radius: {{canto.dentro}}px; background-color: transparent; }
+.em-de-link .em-cal.calendar .calendar-month-header .pager-button:hover { background-color: rgba({{veu.rgb}}, 0.10); }
+.em-de-link .em-cal.calendar .calendar-day { width: 42px; height: 38px; margin: 1px; padding: 0; border-radius: 12px; font-family: "JetBrains Mono", monospace; font-size: 16px; font-weight: 400; }
+.em-de-link .em-cal.calendar .calendar-day:hover { background-color: rgba({{veu.rgb}}, {{veu.passa}}); }
+.em-de-link .em-cal.calendar .calendar-day-heading { width: 42px; margin: 1px; padding: 3px 0; font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 400; letter-spacing: 0; color: {{subtext0}} !important; }
+.em-de-link .em-cal.calendar .calendar-day.calendar-today, .em-de-link .em-cal.calendar .calendar-day.calendar-today:hover, .em-de-link .em-cal.calendar .calendar-day.calendar-today:selected { background-color: {{accent}} !important; color: {{accent_ink}} !important; font-weight: 700; }
+.em-de-link .em-msgs { width: 360px; margin: 0; padding: 0; border-width: 0; max-height: 440px; }
+.em-de-link .em-msgs.em-msgs-largo { width: 520px; }
+.em-de-link .em-msgs.message-list .message, .em-de-link .em-msgs.message-list .message:insensitive { background-color: {{surface0}} !important; border: 1px solid {{surface1}}; border-radius: 16px; box-shadow: none; }
+.em-de-link .em-msgs.message-list .message:hover, .em-de-link .em-msgs.message-list .message:focus { background-color: {{surface1}} !important; }
+.em-de-link .em-rlg { background-color: {{mantle}}; border-radius: 0 0 25px 0; padding: 26px 30px 22px 28px; font-family: Cantarell, sans-serif; font-size: 20px; }
+.em-de-link .em-rlg-pe { margin-top: 14px; }
+.em-de-link .em-rlg-dia { font-weight: 700; color: {{text}}; }
+.em-de-link .em-rlg-data { color: {{subtext0}}; }
+.em-de-link .em-seg-botao.em-principal { background-color: {{accent}}; color: {{accent_ink}}; font-weight: 700; }
+.em-de-link .em-seg-botao.em-principal:hover { background-color: {{accent_press}}; }
+.em-de-link .em-seg-botao.em-perigo { background-color: rgba({{red.rgb}}, 0.24); }
+.em-de-link .em-seg-botao.em-perigo:hover { background-color: rgba({{red.rgb}}, 0.38); }
+.em-de-link .em-seg-botao:insensitive { color: {{apagado}}; }
+.em-de-link .em-seg-botao.em-principal:focus, .em-de-link .em-seg-botao.em-perigo:focus { box-shadow: inset 0 0 0 2px {{text}}; }
+.em-de-link.em-janela.popup-menu-content, .em-de-link .em-janela.popup-menu-content { padding: 0 !important; margin: 0; background-color: {{mantle}} !important; border: 1px solid {{surface2}}; border-radius: {{canto.janela}}px; color: {{text}}; font-family: Cantarell, sans-serif; font-size: 17px; }
+.em-de-link.em-janela-corpo, .em-de-link .em-janela-corpo { border-radius: {{canto.janela}}px; }
+.em-de-link .em-item { border-radius: 12px; padding: 7px 10px; min-height: 30px; color: {{text}}; }
+.em-de-link .em-item:hover { background-color: rgba({{veu.rgb}}, 0.10); }
+.em-de-link .em-item:focus { background-color: rgba({{veu.rgb}}, 0.26); box-shadow: inset 0 0 0 2px {{text}}; }
+.em-de-link .em-item-corpo { spacing: 12px; }
+.em-de-link .em-item-nome { font-size: 16px; font-weight: 700; }
+.em-de-link .em-item-fixo { background-color: rgba({{accent.rgb}}, 0.16); }
+.em-de-link .em-item-fixo:hover { background-color: rgba({{accent.rgb}}, 0.24); }
+.em-de-link StScrollBar { min-width: 5px; min-height: 5px; }
+.em-de-link StScrollBar StBin#trough { background-color: transparent; }
+.em-de-link StScrollBar .vhandle, .em-de-link StScrollBar .hhandle { background-color: rgba({{veu.rgb}}, 0.24); border: 0; border-radius: 3px; margin: 0; }
+.em-de-link StScrollBar .vhandle:hover, .em-de-link StScrollBar .vhandle:active { background-color: rgba({{veu.rgb}}, 0.42); }
 /* @fim */

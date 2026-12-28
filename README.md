@@ -4,9 +4,9 @@
 
 **O celular Android dentro do GNOME, e o PC dentro do celular.** Notificações, mensagens, chamadas, fotos, arquivos, tela espelhada, terminal, segunda tela e controle de jogo, com um app próprio e a mesma cara dos dois lados.
 
-![GNOME](https://img.shields.io/badge/GNOME-Shell-8aadf4?style=flat-square&labelColor=1e2030)
+![GNOME](https://img.shields.io/badge/GNOME-Shell-eeb572?style=flat-square&labelColor=1e2030)
 ![Android](https://img.shields.io/badge/Android-app_pr%C3%B3prio-a6da95?style=flat-square&labelColor=1e2030)
-![KDE Connect](https://img.shields.io/badge/sobre-KDE_Connect-b7bdf8?style=flat-square&labelColor=1e2030)
+![KDE Connect](https://img.shields.io/badge/sobre-KDE_Connect-a9b8ef?style=flat-square&labelColor=1e2030)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT_%2B_GPL-eed49f?style=flat-square&labelColor=1e2030)
 
 </div>
@@ -17,9 +17,9 @@
 
 <p align="center"><img src="docs/img/janela.png" width="820" alt="Janela do Eltob Link na página Início, com o menu dividido em «Celular no PC» e «PC no celular»"></p>
 
-| Pop-up da barra | Janela: mensagens |
+| Painel da barra | Janela: mensagens |
 |---|---|
-| <img src="docs/img/popup.png" width="260" alt="Pop-up com nove abas; na imagem, bateria, sinal, atalhos, música e os acessos do celular ao PC"> | <img src="docs/img/mensagens.png" width="560" alt="Página de mensagens, com conversa aberta"> |
+| <img src="docs/img/popup.png" width="260" alt="Painel com nove abas; na imagem, bateria, sinal, atalhos, música e os acessos do celular ao PC"> | <img src="docs/img/mensagens.png" width="560" alt="Página de mensagens, com conversa aberta"> |
 
 A **janela** tem uma página por função. O **pop-up** da barra tem o essencial em nove abas, para responder, discar ou espelhar sem abrir nada. Detalhes em [docs/INTERFACE.md](docs/INTERFACE.md).
 

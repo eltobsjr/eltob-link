@@ -1,4 +1,4 @@
-"""Peças do Padrão Eltob em GTK4."""
+"""Peças da janela em GTK4."""
 import threading
 
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
@@ -35,7 +35,7 @@ def row(*children, **props):
 def card(title, *children, meta='', css=''):
     head = None
     if title:
-        head = row(label(title.upper(), 'link-section', hexpand=True), label(meta, 'link-meta') if meta else None)
+        head = row(label(title, 'link-section', hexpand=True), label(meta, 'link-meta') if meta else None)
     return box(head, *children, css=f'link-card {css}')
 
 
@@ -74,7 +74,7 @@ def tile(text, on_click, icon=None, css=''):
 
 
 def badge(text, kind=''):
-    out = label(text.upper(), f'link-badge {kind}', valign=Gtk.Align.CENTER)
+    out = label(text, f'link-badge {kind}', valign=Gtk.Align.CENTER)
     out.set_ellipsize(Pango.EllipsizeMode.NONE)          # selo nunca corta
     return out
 

@@ -6,6 +6,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {callText, matches, when} from './model.js';
+import * as p from './pecas.js';
 import {avatar, button, card, hbox, icon, item, label, paragraph, row, toggle, vbox} from './widgets.js';
 
 const HELP_ADB = 'Precisa da Depuração por Wi-Fi: faça o pareamento do canal «Tela e chamadas».';
@@ -17,9 +18,12 @@ const action = (ui, name, ...args) => ui.act(name, args);
 const adbReady = ui => ![undefined, null, 'never'].includes(ui.state?.adb);
 const needAdb = ui => card('Indisponível', [paragraph(HELP_ADB), row(button('Parear', '', () => ui.openWindow('pareamento'), 'primary'))]);
 
+const contacts = (ui, query, most) => (ui.data('Contacts') ?? [])
+    .filter(c => c.numbers.length && matches(query, c.name, ...c.numbers)).slice(0, most);
+
 // lista que se refaz sozinha enquanto a pessoa digita, sem recriar o campo
 function searchable(ui, key, hint, fill, onActivate = null) {
-    const list = vbox('link-list');
+    const list = vbox('link-lista');
     const refill = () => {
         list.destroy_all_children();
         fill(list, ui.draft(key));
@@ -33,24 +37,15 @@ function searchable(ui, key, hint, fill, onActivate = null) {
 
 function inicio(ui) {
     const v = ui.view;
-    const grid = hbox('link-grid');
-    grid.layout_manager.homogeneous = true;
-    for (const [title, figure, extra] of [['Bateria', v.battery, ''], ['Sinal', v.signal, v.signalExtra]]) {
-        const cell = vbox('');
-        cell.add_child(label(title.toLocaleUpperCase(), 'link-section'));
-        const line = hbox('link-figure-line');
-        line.add_child(label(figure, 'link-figure'));
-        if (extra)
-            line.add_child(label(extra, 'link-meta', {y_align: Clutter.ActorAlign.END}));
-        cell.add_child(line);
-        grid.add_child(cell);
-    }
-    const out = [card('', [grid])];
+    const out = [card('', [p.grade(2, [
+        p.medida('Bateria', v.battery, v.battery === '—' ? 0 : parseInt(v.battery) / 100),
+        p.medida('Sinal', [v.signal, v.signalExtra].filter(Boolean).join(' '), v.signal === '—' ? 0 : v.signal / 4)], 16)])];
     if (v.status === 'no_adb')
-        out.push(card('Tela e chamadas paradas', [paragraph('Ligue a «Depuração por Wi-Fi» no celular. O resto continua funcionando.')], '', 'warn'));
+        out.push(card('Tela e chamadas paradas', [paragraph('Ligue a «Depuração por Wi-Fi» no celular. O resto continua funcionando.')],
+            '', 'warn'));
     out.push(row(
-        button('Tela', 'phone', v.screen ? () => ui.mirror('', '') : null),
-        button('Enviar', 'send', () => ui.sendFiles())));
+        button('Tela', 'link', v.screen ? () => ui.mirror('', '') : null),
+        button('Enviar', 'envia', () => ui.sendFiles())));
     out.push(row(
         button('Colar no celular', 'clip', () => ui.paste()),
         button('Tocar', 'bell', () => ui.call('Ring'))));
@@ -60,7 +55,7 @@ function inicio(ui) {
         const act = name => () => ui.call('MediaAction', '(s)', name);
         out.push(card('Tocando no celular', [
             item({title: media.title, detail: [media.artist, media.player].filter(Boolean).join(' · ')}),
-            row(button('', 'previous', act('Previous'), '', 'Anterior'),
+            row(button('', 'prev', act('Previous'), '', 'Anterior'),
                 button('', media.playing ? 'pause' : 'play', act('PlayPause'), 'primary', 'Tocar ou pausar'),
                 button('', 'next', act('Next'), '', 'Próxima'))]));
     }
@@ -90,12 +85,12 @@ function avisos(ui) {
             ui.call('Reply', '(ss)', n.id, text);
             ui.clearDraft(key);
         };
-        const dismiss = n.dismissable ? button('', 'close', () => ui.call('Dismiss', '(s)', n.id), '', 'Dispensar') : null;
+        const dismiss = n.dismissable ? button('', 'fecha', () => ui.call('Dismiss', '(s)', n.id), '', 'Dispensar') : null;
         return card('', [
             item({title: n.title || n.app, detail: [n.app, when(n.at)].filter(Boolean).join(' · '),
                 lead: avatar(n.app || n.title, n.icon), end: dismiss}),
-            n.text ? paragraph(n.text, 'link-text') : null,
-            n.reply ? row(ui.field(key, 'Responder…', send), button('', 'send', send, 'primary', 'Enviar resposta')) : null,
+            n.text ? paragraph(n.text, '') : null,
+            n.reply ? row(ui.field(key, 'Responder…', send), button('', 'envia', send, 'primary', 'Enviar resposta')) : null,
         ]);
     });
 }
@@ -105,24 +100,24 @@ function avisos(ui) {
 function conversation(ui) {
     const {thread, number, name} = ui.chat;
     const data = ui.data('Messages') ?? {};
-    const head = row(button('', 'back', () => ui.openChat(null), '', 'Voltar'),
-        label(name, 'link-name', {x_expand: true}));
-    const bubbles = vbox('link-list');
+    const head = row(button('', 'esquerda', () => ui.openChat(null), '', 'Voltar'),
+        label(name, 'em-item-nome', {x_expand: true}));
+    const bubbles = vbox('link-lista');
     for (const m of thread !== null && data.thread === thread ? data.items : []) {
         const side = m.out ? Clutter.ActorAlign.END : Clutter.ActorAlign.START;
         for (const a of m.attachments) {
-            const open = button(`Anexo (${a.mime.split('/')[0] === 'image' ? 'foto' : a.mime.split('/')[0]})`, 'attach',
+            const open = button(`Anexo (${a.mime.split('/')[0] === 'image' ? 'foto' : a.mime.split('/')[0]})`, 'anexo',
                 () => ui.call('OpenAttachment', '(ss)', String(a.part), a.id));
             open.x_expand = false;
             open.x_align = side;
             bubbles.add_child(open);
         }
         if (m.body) {
-            const bubble = new St.Bin({style_class: `link-bubble ${m.out ? 'out' : ''}`, x_align: side,
+            const bubble = new St.Bin({style_class: `link-fala ${m.out ? 'out' : ''}`, x_align: side,
                 child: paragraph(m.body, '')});
             bubbles.add_child(bubble);
         }
-        bubbles.add_child(label(when(m.at), 'link-meta', {x_align: side, x_expand: true}));
+        bubbles.add_child(label(when(m.at), 'em-dica', {x_align: side, x_expand: true}));
     }
     const key = `sms:${thread ?? number}`;
     const send = () => {
@@ -142,9 +137,9 @@ function conversation(ui) {
             ui.call('NewMessage', '(ss)', number, text, sent);
     };
     const composer = row(
-        thread !== null ? button('', 'attach', () => ui.attach(), ui.files.length ? 'primary' : '', 'Anexar') : hbox('', {x_expand: false}),
+        thread !== null ? button('', 'anexo', () => ui.attach(), ui.files.length ? 'primary' : '', 'Anexar') : hbox('', {x_expand: false}),
         ui.field(key, ui.files.length ? `${ui.files.length} anexo(s)` : 'Escreva a mensagem', send),
-        button('', 'send', send, 'primary', 'Enviar'));
+        button('', 'envia', send, 'primary', 'Enviar'));
     return [head, bubbles, composer];
 }
 
@@ -163,9 +158,9 @@ function mensagens(ui) {
                 lead: avatar(c.name, c.photo), action: () => ui.openChat({thread: c.thread, number: null, name: c.name})}));
         }
         if (query.trim() && !found.length) {
-            for (const p of (ui.data('Contacts') ?? []).filter(p => p.numbers.length && matches(query, p.name, ...p.numbers)).slice(0, 8)) {
-                list.add_child(item({title: p.name, detail: p.numbers[0], lead: avatar(p.name, p.photo),
-                    action: () => ui.openChat({thread: null, number: p.numbers[0], name: p.name})}));
+            for (const c of contacts(ui, query, 8)) {
+                list.add_child(item({title: c.name, detail: c.numbers[0], lead: avatar(c.name, c.photo),
+                    action: () => ui.openChat({thread: null, number: c.numbers[0], name: c.name})}));
             }
         }
         if (!list.get_n_children()) {
@@ -188,11 +183,11 @@ function ligar(ui) {
     let entry = null;
     const [field, list] = searchable(ui, 'dial', 'Número ou nome', (box, query) => {
         const people = query.trim()
-            ? (ui.data('Contacts') ?? []).filter(p => p.numbers.length && matches(query, p.name, ...p.numbers)).slice(0, 6) : [];
+            ? contacts(ui, query, 6) : [];
         const desk = ui.data('Desk') ?? {};
         const rows = people.length
-            ? people.map(p => item({title: p.name, detail: p.numbers[0], lead: avatar(p.name, p.photo),
-                action: () => ui.setDraft(entry, p.numbers[0])}))
+            ? people.map(c => item({title: c.name, detail: c.numbers[0], lead: avatar(c.name, c.photo),
+                action: () => ui.setDraft(entry, c.numbers[0])}))
             : (desk.calls ?? []).slice(0, 15).map(c => item({title: c.name || c.number || 'Sem número', detail: callText(c),
                 end: when(c.date), lead: avatar(c.name || '#'), action: () => ui.setDraft(entry, c.number)}));
         if (!rows.length)
@@ -200,14 +195,14 @@ function ligar(ui) {
         box.add_child(card(people.length ? 'Contatos' : 'Histórico', rows));
     }, call);
     entry = field;
-    const pad = vbox('link-list');
+    const pad = vbox('link-lista');
     for (const line of ['123', '456', '789', '*0#'])
         pad.add_child(row(...[...line].map(k => button(k, '', () => ui.setDraft(entry, ui.draft('dial') + k), 'key'))));
     return [
-        row(field, button('', 'erase', () => ui.setDraft(entry, ui.draft('dial').slice(0, -1)), '', 'Apagar')),
+        row(field, button('', 'apaga', () => ui.setDraft(entry, ui.draft('dial').slice(0, -1)), '', 'Apagar')),
         pad,
-        row(button('Ligar', 'call', call, 'primary'), button('Atender', 'call', () => action(ui, 'answer')),
-            button('Desligar', 'close', () => action(ui, 'hangup'), 'danger')),
+        row(button('Ligar', 'fone', call, 'primary'), button('Atender', 'fone', () => action(ui, 'answer')),
+            button('Desligar', 'fecha', () => action(ui, 'hangup'), 'danger')),
         list,
     ];
 }
@@ -218,14 +213,14 @@ function fotos(ui) {
     const photos = ui.data('Files')?.photos ?? {};
     const items = (photos.items ?? []).slice(0, 12);
     const note = photos.error || (photos.loading ? 'Lendo o celular…' : items.length ? `As ${items.length} mais recentes` : 'Nenhuma foto');
-    const reload = button('Atualizar', 'refresh', () => ui.call('LoadPhotos'));
+    const reload = button('Atualizar', 'refaz', () => ui.call('LoadPhotos'));
     reload.x_expand = false;
-    const out = [row(label(note, 'link-meta', {x_expand: true}), reload)];
-    const grid = vbox('link-thumbs');
+    const out = [row(label(note, 'em-dica', {x_expand: true}), reload)];
+    const grid = vbox('link-fila');
     for (let i = 0; i < items.length; i += 3) {
-        const line = hbox('link-thumbs');
+        const line = hbox('link-fila');
         for (const {path} of items.slice(i, i + 3)) {
-            const tile = new St.Button({style_class: 'link-thumb', child: ui.thumbnail(path), can_focus: true,
+            const tile = new St.Button({style_class: 'link-mini', child: ui.thumbnail(path), can_focus: true,
                 accessible_name: GLib.path_get_basename(path)});
             tile.connect('clicked', () => ui.launch(uri(path)));
             line.add_child(tile);
@@ -241,16 +236,16 @@ function fotos(ui) {
 function arquivos(ui) {
     const received = (ui.data('Files')?.received ?? []).slice(0, 10).map(r => {
         const name = GLib.uri_unescape_string(r.url.replace(/\/+$/, '').split('/').pop(), null) || r.url;
-        return item({title: name, detail: when(r.at), lead: icon('folder', 18), action: () => ui.launch(r.url)});
+        return item({title: name, detail: when(r.at), lead: icon('files', 18), action: () => ui.launch(r.url)});
     });
     return [
-        card('Enviar ao celular', [row(button('Escolher arquivos', 'send', () => ui.sendFiles(), 'primary')),
-            row(button('Abrir os arquivos do celular', 'folder', () => {
+        card('Enviar ao celular', [row(button('Escolher arquivos', 'envia', () => ui.sendFiles(), 'primary')),
+            row(button('Abrir os arquivos do celular', 'files', () => {
                 ui.close();
                 ui.call('Browse');
             }))]),
         card('Recebidos do celular', received.length ? received
-            : [paragraph('No celular, use Compartilhar → Eltob Link. O arquivo vai para Downloads.')]),
+            : [paragraph('No celular, use Compartilhar, Eltob Link. O arquivo vai para Downloads.')]),
     ];
 }
 
@@ -267,13 +262,13 @@ function apps(ui) {
         if ((desk.busy ?? []).includes('apps'))
             box.add_child(paragraph('Lendo os apps do celular (até 15 s)…'));
         for (let i = 0; i < Math.min(found.length, 60); i += 2) {
-            const line = hbox('link-btns');
+            const line = hbox('link-fila');
             line.layout_manager.homogeneous = true;
             for (const a of found.slice(i, i + 2)) {
-                const content = hbox('link-btns');
+                const content = hbox('link-fila');
                 content.add_child(avatar(a.label));
-                content.add_child(label(a.label, running.has(a.pkg) ? 'link-name link-open' : 'link-name'));
-                const tile = new St.Button({style_class: 'link-tile-app', child: content, x_expand: true, can_focus: true,
+                content.add_child(label(a.label, running.has(a.pkg) ? 'em-item-nome link-aberto' : 'em-item-nome'));
+                const tile = new St.Button({style_class: 'link-app', child: content, x_expand: true, can_focus: true,
                     accessible_name: a.label});
                 tile.connect('clicked', () => ui.mirror(a.pkg, a.label));
                 line.add_child(tile);
@@ -283,7 +278,7 @@ function apps(ui) {
             box.add_child(line);
         }
     });
-    return [row(field, button('', 'refresh', () => action(ui, 'apps'), '', 'Atualizar')), list,
+    return [row(field, button('', 'refaz', () => action(ui, 'apps'), '', 'Atualizar')), list,
         paragraph('Cada app abre numa janela do PC.')];
 }
 
@@ -294,12 +289,12 @@ function tela(ui) {
         return [needAdb(ui)];
     const mirrors = (ui.data('Mirror') ?? []).filter(m => m.app !== '@sound');
     const rows = mirrors.map(m => item({title: m.label || 'Tela inteira', detail: [m.text, m.hint].filter(Boolean).join(' · '),
-        end: button('', 'close', () => ui.call('StopMirror', '(s)', m.app), 'danger', 'Encerrar')}));
+        end: button('', 'fecha', () => ui.call('StopMirror', '(s)', m.app), 'danger', 'Encerrar')}));
     if (!mirrors.some(m => m.app === '' || m.app === '@here')) {
-        rows.push(row(button('Espelhar aqui', 'phone', () => ui.mirrorHere(), 'primary'),
+        rows.push(row(button('Espelhar aqui', 'link', () => ui.mirrorHere(), 'primary'),
             button('Em janela', '', () => ui.mirror('', ''))));
     }
-    const keys = vbox('link-list');
+    const keys = vbox('link-lista');
     for (const line of [KEYS.slice(0, 3), KEYS.slice(3)])
         keys.add_child(row(...line.map(([text, name]) => button(text, '', () => action(ui, name)))));
     const dnd = !!ui.data('Desk')?.dnd;
@@ -331,7 +326,8 @@ function access(ui) {
     });
     const sound = (ui.data('Mirror') ?? []).find(m => m.app === '@sound');
     rows.push(item({title: 'Som do celular aqui', detail: sound ? [sound.text, sound.hint].filter(Boolean).join(' · ') : 'Tocar neste PC',
-        end: toggle(!!sound, on => on ? ui.call('Mirror', '(ss)', '@sound', '') : ui.call('StopMirror', '(s)', '@sound'), 'Som do celular aqui')}));
+        end: toggle(!!sound, on => on ? ui.call('Mirror', '(ss)', '@sound', '') : ui.call('StopMirror', '(s)', '@sound'),
+            'Som do celular aqui')}));
     const used = ['Remote', 'Gamepad', 'Terminal', 'Speaker'].some(prop => ui.data(prop)?.client);
     return card('O celular neste PC', rows, '', used ? 'warn' : '');
 }
@@ -339,11 +335,12 @@ function access(ui) {
 function ajustes(ui) {
     const settings = ui.data('Settings') ?? {};
     const flag = (key, title, detail) => item({title, detail, end: toggle(!!settings[key], on => ui.setting(key, on), title)});
-    const adb = {online: 'Conectada', offline: 'Fora de alcance', never: 'Não pareada', unknown: 'Pareada'}[ui.state?.adb] ?? 'Sem resposta';
+    const adb = {online: 'Conectada', offline: 'Fora de alcance', never: 'Não pareada',
+        unknown: 'Pareada'}[ui.state?.adb] ?? 'Sem resposta';
     return [
         access(ui),
         card('Sincronização', [
-            flag('auto_clipboard', 'Enviar o que eu copiar', 'PC → celular, sozinho'),
+            flag('auto_clipboard', 'Enviar o que eu copiar', 'Do PC para o celular, sozinho'),
             flag('sync_dnd', 'Não perturbe junto com o PC', 'Usa a Depuração por Wi-Fi'),
         ]),
         card('Este celular', [

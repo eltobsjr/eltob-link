@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GNOME Shell aninhado e isolado: barra lateral real + Eltob Link + KDE Connect falso.
 # Não toca na sessão, no dconf real nem no celular.
-# Depende das extensões listadas em LIST estarem instaladas (é o ambiente do autor). Uso: tests/rig/rig.sh <pasta-de-saída> [moldura|atual]
+# Depende das extensões listadas em LIST estarem instaladas (é o ambiente do autor). Uso: tests/rig/rig.sh <pasta-de-saída>
 set -euo pipefail
 OUT=$(realpath -m "${1:?pasta de saída}"); mkdir -p "$OUT"
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)

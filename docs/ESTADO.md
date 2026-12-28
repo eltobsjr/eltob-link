@@ -35,7 +35,11 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 ## Próximos passos
 
-**Atraso da caixa de som: feito em 2026-12-26, por Wi-Fi.** A fila no celular caiu de cerca de 100 para 13 a 43 ms. As causas eram o celular em 2,4 GHz, a busca de redes do PC a cada 70 s e a folga (`Drift`), que levava uns 24 minutos para baixar; o caminho rápido do Android já funcionava. Medidas e como diagnosticar em [CAIXA-DE-SOM.md](CAIXA-DE-SOM.md). O ajuste do Wi-Fi é da máquina, não do repositório. Ao apagar a tela ainda há uma falha curta, da busca de redes do Android. Falta: uso longo com a tela apagada e comparar com o cabo USB.
+**Atraso da caixa de som: feito em 2026-12-26, por Wi-Fi.** A fila no celular caiu de cerca de 100 para 13 a 43 ms. As causas eram o celular em 2,4 GHz, a busca de redes do PC a cada 70 s e a folga (`Drift`), que levava uns 24 minutos para baixar; o caminho rápido do Android já funcionava. Medidas e como diagnosticar em [CAIXA-DE-SOM.md](CAIXA-DE-SOM.md). O ajuste do Wi-Fi é da máquina, não do repositório.
+
+**Segunda rodada, em 2026-12-28 (falta ouvir):** pico único da rede não segura mais o atraso por 30 s, pacote perdido é reenviado em 40 ms em vez de 200, e as emendas do som são suavizadas (nada disso foi ouvido ainda). Só testado em laboratório (números em [CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)); a parte do PC e o APK não foram instalados, e o commit não foi enviado ao GitHub até o dono aprovar de ouvido. O UDP cifrado ficou como proposta no mesmo arquivo.
+
+Ao apagar a tela ainda há uma falha curta, da busca de redes do Android. Falta: uso longo com a tela apagada e comparar com o cabo USB.
 
 Depois:
 
@@ -47,6 +51,7 @@ Depois:
 ## Armadilhas já conhecidas
 
 - Saída de som criada pelo `pw-record` anda no relógio do alto-falante do PC e perde ~20 ms a cada engasgo dele: use `module-null-sink`.
+- O TCP do Linux espera 200 ms para reenviar um pacote perdido sem aviso: em som, use `TCP_RTO_MIN_US`.
 - O `pw-record` junta 21 ms antes de escrever num pipe: `stdbuf -o0`.
 - `PR_SET_PDEATHSIG` vale para a thread que criou o filho, não para o processo.
 - O `test_css` confere a escala de letra e de cantos só do que é nosso; o bloco `@pecas` do pop-up é gerado no Eltob UI.
@@ -92,6 +97,7 @@ janela (app/, GTK4 + Adw) ───────┘                              
 |---|---|
 | `make check` | sintaxe e contraste |
 | `make test` | cerca de 70 s, D-Bus privado, KDE Connect e adb falsos; inclui a tela do PC |
+| `python3 tests/lab/som.py <pasta>` | mede o atraso da caixa de som numa rede simulada, 1 min, sem sudo |
 | `make apk` | compila o app do celular (usa os certificados do sistema, o JDK do SDKMAN vem sem) |
 | `./install.sh` (depois, reiniciar o `eltob-linkd` ou a sessão) | instala a parte do PC e copia o APK para o botão «Instalar no celular» |
 | `tests/rig/rig.sh <pasta>` | capturas num GNOME Shell isolado; as do diagnóstico mostram o nome do Wi-Fi real, não publicar |

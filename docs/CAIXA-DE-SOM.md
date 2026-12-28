@@ -31,6 +31,20 @@ Na janela, «Tocar aqui»; no pop-up, «Som do celular aqui»; no app, «Tocar n
 
 **Medido por Wi-Fi em 2026-12-26** (celular e PC em 5 GHz): fila de som no app de 13 a 43 ms, com a rede calma, mais 21 ms da saída do Android e 9 a 18 ms do PC (este, num teste local). USB e Bluetooth ainda não foram medidos; a ordem acima é o que se espera do desenho. Zero não existe: sempre há o buffer de áudio e a rede. Enquanto toca, o app mostra uma estimativa (ida e volta da rede, buffer e saída do Android), que não é uma medição do som no ar.
 
+**Laboratório de 2026-12-28** (`tests/lab/som.py`, rede simulada; média de 3 rodadas de 50 s). O atraso vai da captura no PC até a saída da fila do app: não inclui os 21 ms do Android nem o ar.
+
+| Rede simulada | Atraso médio antes | Depois | Faltas de som antes | Depois |
+|---|---|---|---|---|
+| calma | 26 ms | 24 ms | 0,7 | 0,7 |
+| um pico de 60 ms, uma vez | 61 ms | 32 ms | 1 | 1,3 |
+| pico de 60 ms a cada 12 s | 70 ms | 67 ms | 1 | 2 |
+| pico de 40 ms a cada 2 s | 53 ms | 53 ms | 1 | 1 |
+| 1% de perda | 74 ms | 50 ms | 5,3 | 4 |
+| 3% de perda | 89 ms | 84 ms | 18,7 | 6,3 |
+| apagão de 30 ms a cada 5 s | 60 ms | 55 ms | 1,7 | 1,7 |
+
+Isso compara as duas versões; não diz quanto o atraso cai na rede de casa. **Falta ouvir no aparelho.**
+
 ### Se o atraso estiver alto
 
 O que decide é a oscilação do Wi-Fi, não a velocidade: cada pico vira folga no celular.
@@ -50,7 +64,9 @@ som do celular ── scrcpy --no-video, ou Bluetooth A2DP ── saída de som 
 
 - **Por rede e USB:** só o certificado de um aparelho pareado no KDE Connect passa. O som vai cru: 48 kHz, 16 bits, estéreo.
 - **Por Bluetooth:** o PCM não cabe, então vai em Opus. Na conexão TLS o celular recebe uma senha, presa ao certificado dele, e a mostra ao chegar por Bluetooth. Desparear no KDE Connect fecha também esta porta. As senhas ficam em `~/.config/eltob-link/speaker.json`, só para o dono.
-- **Atraso que não se acumula:** o PC descarta o som que a rede não levou a tempo. O app guarda o mínimo que não falha (`Drift`): a folga é o maior atraso de chegada dos últimos 30 s, então sobe com um pico da rede e volta em segundos depois que ele sai da conta. A diferença entre os relógios é compensada.
+- **Atraso que não se acumula:** o PC descarta o som que a rede não levou a tempo. O app guarda o mínimo que não falha (`Drift`): a folga sobe no segundo seguinte a um pico da rede. Um pico sozinho pesa por 5 s; um que se repete, enquanto dois couberem em 30 s. O preço é uma falta a mais quando um pico volta entre 5 e 30 s depois. A diferença entre os relógios é compensada.
+- **Emenda sem estalo:** onde o app pula um pedaço ou volta do silêncio, o som passa de um para o outro em 5 ms (`Splice`). A falta em si ainda se ouve: quando ela é notada, o silêncio já tocou.
+- **Reenvio rápido:** o Linux espera ao menos 200 ms para reenviar um pacote perdido sem aviso; nesta conexão, 40 ms (`TCP_RTO_MIN_US`, em kernel novo). O som também vai marcado como prioritário (DSCP EF), o que o Wi-Fi do PC pode usar; o efeito no ar não foi medido.
 
 Mensagens: 1 byte de tipo, 4 de tamanho e o conteúdo.
 
@@ -71,6 +87,7 @@ Mensagens: 1 byte de tipo, 4 de tamanho e o conteúdo.
 | App | `android/.../ui/eltob/Speaker*.kt`, `OpusDecoder.kt` |
 | Janela | `SpeakerPage` em `app/link_app/pages_hub.py` |
 | Testes | `tests/test_speaker.py`, `DriftTest.kt` |
+| Medida do atraso | `tests/lab/som.py` grava as chegadas, `DriftLab.kt` as toca na fila do app (como rodar está no próprio arquivo) |
 
 Precisa de `pw-record`, `pactl` e, no Bluetooth, da `libopus`.
 
@@ -80,8 +97,21 @@ Precisa de `pw-record`, `pactl` e, no Bluetooth, da `libopus`.
 - Ao apagar a tela, o Android procura redes (`start pno scan` em `dumpsys wifiscanner`): o som falha por um instante e a fila passa de 100 ms, depois baixa. O app não tem como impedir. Se isso se repete com a tela apagada por muito tempo, ainda não foi medido.
 - O PC só procura o Bluetooth do celular pelo nome.
 
+## Proposta: som por UDP (não feito)
+
+No TCP, um pacote perdido segura todos os que vêm depois. Com UDP, cada pacote traria também o som do anterior, e uma perda isolada não pararia nada. Deve ajudar mais em rede com perda; na calma, quase nada.
+
+Não foi feito porque o Python não traz DTLS, e montar a cifra por conta própria é o risco que não vale correr. Se um dia for feito:
+
+- cifra pronta (DTLS, ou AES-GCM de biblioteca), com chave nova a cada conexão, entregue pela conexão TLS que já existe: só aparelho pareado a recebe;
+- número de sequência em cada pacote, nunca reutilizado com a mesma chave, e janela que recusa pacote repetido;
+- o TLS continua aberto para controle, e o som volta a ele se nada chegar por UDP em 1 s;
+- o app diz no pedido (`H`) que sabe usar UDP: versão antiga de um lado segue no TCP;
+- a porta 1761/UDP precisaria estar liberada no firewall (a conferir).
+
 ## A confirmar em aparelho
 
+- [ ] Versão de 2026-12-28: atraso no dia a dia, e se as emendas e as faltas incomodam menos
 - [ ] Som do PC no celular por Wi-Fi, USB e Bluetooth: ouvir, falhas e atraso real
 - [ ] Tela apagada, queda e volta da rede, volume, retorno da saída de antes
 - [ ] Som do celular no PC por Wi-Fi, USB e Bluetooth, e o celular mudo

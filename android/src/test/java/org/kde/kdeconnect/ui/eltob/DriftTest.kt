@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.sin
 
 class DriftTest {
     /**
@@ -68,6 +69,41 @@ class DriftTest {
         val (level, _) = play(drift, 90, late = spikes(30))
         assertEquals(384, drift.margin)
         assertTrue("nível $level", level < 384 + 480)
+    }
+
+    @Test
+    fun aLoneSpikeDoesNotHoldTheDelay() {
+        val drift = Drift(384)
+        val once = { index: Int -> if (index == 1000) 2400 else 0 }
+        play(drift, 8, late = once)                          // o pico foi aos 5 s
+        assertTrue("folga ${drift.margin}", drift.margin >= 2400)
+        val later = Drift(384)
+        val (level, failures) = play(later, 26, late = once)  // nível médio de 16 a 26 s
+        assertEquals(384, later.margin)
+        assertEquals(1, failures)
+        assertTrue("nível $level", level < 384 + 480)
+    }
+
+    @Test
+    fun aSpikeThatComesBackFailsOnlyTwice() {
+        val (_, failures) = play(Drift(384), 120, late = { if (it % 2400 == 1000) 2400 else 0 })     // a cada 12 s
+        assertTrue("falhas: $failures", failures in 1..2)
+    }
+
+    @Test
+    fun aJumpAndASilenceAreSplicedWithoutAClick() {
+        fun wave(from: Int, frames: Int) = ShortArray(frames * 2) { (sin((from + it / 2) * 0.05) * 20_000).toInt().toShort() }
+        fun step(a: Short, b: Short) = abs(a - b)
+        val splice = Splice()
+        val before = wave(0, 240)
+        splice.skip(wave(240, 240))
+        splice.skip(wave(480, 240))
+        val after = splice.join(wave(720, 256))
+        assertTrue(step(before[478], after[0]) < 1100)         // o próprio som anda até 1000 por quadro
+        assertTrue((2 until after.size).all { step(after[it], after[it - 2]) < 1300 })
+        assertArrayEquals(wave(976, 240), splice.join(wave(976, 240)))        // depois, nada muda
+        splice.silence()
+        assertTrue(abs(splice.join(ShortArray(480) { 20_000 })[0].toInt()) < 100)
     }
 
     @Test

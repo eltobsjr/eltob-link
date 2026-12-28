@@ -13,10 +13,10 @@ import java.nio.ByteOrder
 /**
  * Decide quanto som deixar guardado no celular: o mínimo que não falha. Tudo em quadros de 48 kHz.
  *
- * A folga (`margin`) é o maior atraso de chegada dos últimos `HISTORY` segundos, mais `floor`: sobe
- * no segundo seguinte a um pico da rede e desce sozinha quando ele sai do histórico. O nível chega à
- * folga, e a diferença entre os relógios some, esticando ou encolhendo cada pedaço em um ou dois
- * quadros: menos de um por cento.
+ * A folga (`margin`) cobre os atrasos de chegada recentes, mais `floor`: sobe no segundo seguinte a um
+ * pico da rede. Um pico sozinho pesa por `HOLD` segundos; um que se repete, enquanto dois couberem em
+ * `HISTORY`. O nível chega à folga, e a diferença entre os relógios some, esticando ou encolhendo cada
+ * pedaço em um ou dois quadros: menos de um por cento.
  */
 class Drift(private val floor: Int) {
     var margin = floor
@@ -36,7 +36,7 @@ class Drift(private val floor: Int) {
             if (second != Long.MIN_VALUE) {
                 peaks.addLast(peak)
                 if (peaks.size > HISTORY) peaks.removeFirst()
-                val want = minOf(LIMIT, floor + peaks.max())
+                val want = minOf(LIMIT, floor + maxOf(peaks.takeLast(HOLD).max(), repeated()))
                 margin = maxOf(want, margin - FALL)
             }
             second = current
@@ -48,6 +48,15 @@ class Drift(private val floor: Int) {
         late = (offset - bases.min()).coerceAtMost(LIMIT.toLong()).toInt()
         peak = maxOf(peak, late)
         received += frames
+    }
+
+    /** O maior atraso que aconteceu ao menos duas vezes no histórico, em momentos separados. */
+    private fun repeated(): Int {
+        var found = 0
+        for (first in peaks.indices) {
+            for (second in first + APART until peaks.size) found = maxOf(found, minOf(peaks[first], peaks[second]))
+        }
+        return found
     }
 
     /** O PC ficou parado de propósito: a espera não conta como atraso da rede. */
@@ -78,7 +87,9 @@ class Drift(private val floor: Int) {
         const val LIMIT = 3840           // 80 ms
         const val HISTORY = 30
         private const val BASES = 3
-        private const val FALL = 288     // 6 ms por segundo: o que dá para encolher sem cortar
+        private const val HOLD = 5
+        private const val APART = 3      // um pico só pode cair em dois segundos seguidos
+        private const val FALL = 960     // 20 ms por segundo; o nível vai atrás, encolhendo 8
         private const val SLACK = 96
         private const val FAST = 480
 
@@ -100,10 +111,52 @@ class Drift(private val floor: Int) {
     }
 }
 
+/**
+ * Emenda o som onde a fila pulou um pedaço ou ficou sem nenhum: sem isso, cada emenda dá um estalo.
+ * O pedaço pulado, que continuava o que já tocou, vira o de agora aos poucos. Estéreo intercalado.
+ */
+class Splice {
+    private var skipped: ShortArray? = null
+    private var silent = false
+
+    /** `samples` não vai tocar. Do trecho pulado, só o começo importa. */
+    fun skip(samples: ShortArray) {
+        if (skipped == null) skipped = samples
+    }
+
+    /** O que vem agora sai do silêncio. */
+    fun silence() {
+        skipped = null
+        silent = true
+    }
+
+    /** O pedaço que vai tocar, já emendado. Muda o próprio `samples`. */
+    fun join(samples: ShortArray): ShortArray {
+        val before = skipped
+        if (before != null || silent) {
+            val frames = minOf(FRAMES, samples.size / 2, before?.let { it.size / 2 } ?: FRAMES)
+            for (frame in 0 until frames) {
+                val part = (frame + 1f) / (frames + 1)
+                for (index in frame * 2..frame * 2 + 1) {
+                    samples[index] = (samples[index] * part + (before?.get(index) ?: 0) * (1 - part)).toInt().toShort()
+                }
+            }
+        }
+        skipped = null
+        silent = false
+        return samples
+    }
+
+    private companion object {
+        const val FRAMES = 240           // 5 ms
+    }
+}
+
 /** Toca o som que chega do PC com o menor atraso que a conexão permite. Usar sempre da mesma thread. */
 class SpeakerSound(floorMs: Int) {
     private val track = soundTrack(200)
     private val drift = Drift(floorMs * SOUND_RATE / 1000)
+    private val splice = Splice()
     private val decoder by lazy { OpusDecoder { pcm, size -> write(pcm, size) } }
     private var decoding = false
     private var written = 0
@@ -146,10 +199,13 @@ class SpeakerSound(floorMs: Int) {
         val paused = level <= 0 && (last == 0L || now - last > 250)
         if (paused) drift.paused(clock)
         drift.arrived(clock, frames)
-        if (level <= 0) silence(if (paused) drift.margin else drift.underrun())
+        if (level <= 0) {
+            silence(if (paused) drift.margin else drift.underrun())
+            splice.silence()
+        }
         last = now
         val count = drift.plan(level, frames)
-        if (count > 0) push(Drift.resample(samples, frames, count), count)
+        if (count > 0) push(splice.join(Drift.resample(samples, frames, count)), count) else splice.skip(samples)
     }
 
     /** Quanto falta para sair pelo alto-falante o que foi escrito agora, em ms; null se nada toca. */

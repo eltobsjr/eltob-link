@@ -495,9 +495,9 @@ export default class EltobLinkExtension extends Extension {
     }
 
     disable() {
-        this._indicator.destroy();
+        this._indicator?.destroy();
         this._indicator = null;
-        this._tema.destroy();
+        this._tema?.destroy();
         this._tema = null;
     }
 }

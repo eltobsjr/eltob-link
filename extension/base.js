@@ -51,7 +51,8 @@ export class Cesto {
 
 /**
  * Roda um programa sem travar o Shell e sempre responde: {ok, codigo, saida, erro, estourou, cancelado}.
- * Passou de `limite` segundos, ou `cancela` foi acionado: o programa é encerrado.
+ * Passou de `limite` segundos, ou `cancela` foi acionado: o programa é encerrado. No estouro a resposta sai na hora,
+ * mesmo que um programa aberto por ele continue segurando a saída.
  */
 export function roda(argv, {limite = 15, cancela = null} = {}) {
     return new Promise(resolve => {
@@ -68,12 +69,15 @@ export function roda(argv, {limite = 15, cancela = null} = {}) {
             relogio = 0;
             r.estourou = true;
             proc.force_exit();
+            resolve(r);
             return GLib.SOURCE_REMOVE;
         });
         proc.communicate_utf8_async(null, cancela, (p, res) => {
             if (relogio)
                 GLib.source_remove(relogio);
             relogio = 0;
+            if (r.estourou)
+                return;         // já respondido
             try {
                 const [, saida, erro] = p.communicate_utf8_finish(res);
                 Object.assign(r, {saida: saida ?? '', erro: erro ?? '', ok: p.get_successful(),

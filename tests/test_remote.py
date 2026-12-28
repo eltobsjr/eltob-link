@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 from pathlib import Path
@@ -126,6 +127,28 @@ class SwitchTest(unittest.TestCase):
             self.assertEqual(published[-1], {'on': False, 'client': '', 'error': ''})
             proc.wait(None)
             self.assertTrue(proc.get_successful())
+
+
+class RenewTest(unittest.TestCase):
+    """Sem celular, o programa recomeça no mesmo processo; com outro celular já conectado, não."""
+
+    def server(self, client):
+        loader = SourceFileLoader('link_remote', str(ROOT / 'remote' / 'link-remote'))
+        remote = module_from_spec(spec_from_loader('link_remote', loader))
+        try:
+            loader.exec_module(remote)
+        except (ImportError, ValueError):
+            self.skipTest('sem GStreamer')
+        server = remote.Server.__new__(remote.Server)
+        server.client, server.capture = client, None
+        return remote, server
+
+    def test_restarts_only_when_nobody_is_connected(self):
+        for client, times in ((None, 1), (object(), 0)):
+            remote, server = self.server(client)
+            with mock.patch.object(remote.os, 'execv') as execv:
+                server._renew()
+            self.assertEqual(execv.call_count, times)
 
 
 class QueueTest(unittest.TestCase):

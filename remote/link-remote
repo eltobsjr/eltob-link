@@ -43,6 +43,7 @@ SOUND = ('pulsesrc device=@DEFAULT_MONITOR@ buffer-time=40000 latency-time=10000
          '! appsink name=sink emit-signals=true sync=false')
 QUEUE_LIMIT = 30                # quadros pendentes antes de descartar até o próximo quadro-chave
 AUDIO_LIMIT = 15                # pacotes de som pendentes (300 ms); além disso o mais velho cai
+RENEW_AFTER = 20                # segundos sem celular antes de recomeçar e devolver a memória (ver Server._renew)
 UNSENT_LIMIT = 64 * 1024        # o que o kernel pode segurar sem enviar: o atraso fica na nossa fila
 SHELL = 'org.gnome.Mutter'
 ALL = 'all'                     # «monitor» que é o desktop inteiro
@@ -500,6 +501,16 @@ class Server:
                 self.capture.close()
                 self.capture = None
             emit('gone')
+            GLib.timeout_add_seconds(RENEW_AFTER, self._renew)
+        return GLib.SOURCE_REMOVE
+
+    def _renew(self):
+        """O codificador da NVIDIA não devolve a memória (chegou a 1,3 GB de vídeo) enquanto o processo vive.
+        Sem ninguém conectado, o programa recomeça no mesmo processo: o serviço nem percebe."""
+        if not self.client and not self.capture:
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os.execv(sys.executable, [sys.executable, *sys.argv])
         return GLib.SOURCE_REMOVE
 
     def close(self):

@@ -108,7 +108,23 @@
    "popup": 16,
    "pill": 100
   },
-  "menu_width": 340
+  "letra": {
+   "nota": 13,
+   "apoio": 15,
+   "titulo": 18
+  },
+  "canto": {
+   "dentro": 11,
+   "botao": 14,
+   "cartao": 18,
+   "janela": 26
+  },
+  "veu": {
+   "cartao": 0.07,
+   "botao": 0.09,
+   "passa": 0.12,
+   "forte": 0.17
+  }
  },
  "themes": {
   "moldura": {

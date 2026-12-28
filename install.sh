@@ -31,6 +31,9 @@ install -m 755 "$ROOT/app/eltob-link" "$DEST/app/"
 install -m 644 "$ROOT"/app/link_app/*.py "$DEST/app/link_app/"
 /usr/bin/python3 "$ROOT/scripts/eltob-setup.py" render --template "$ROOT/app/style.tpl.css" \
     --out "$DEST/app/style.css" --title "Eltob Link"
+# com a Central Eltob, a janela segue o tema em uso (o render acima só conhece a paleta do instalador)
+ELTOB="$HOME/dev/linux/eltob-ui/bin/eltob"
+[ ! -x "$ELTOB" ] || "$ELTOB" janela-link || echo "AVISO: a janela ficou com as cores do instalador; rode: eltob tema moldura"
 sed "s|@DEST@|$DEST|" "$ROOT/app/io.github.eltobsjr.Link.Window.desktop.in" > "$DATA_HOME/applications/io.github.eltobsjr.Link.Window.desktop"
 
 if [ ! -x "$DEST/scrcpy/scrcpy" ] && ! command -v scrcpy >/dev/null; then

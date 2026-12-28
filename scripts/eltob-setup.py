@@ -61,6 +61,10 @@ def system_accent():
     except Exception:
         return GNOME_ACCENTS['blue']
 
+def medidas():
+    """Os tokens de tamanho de palettes.json: `grupo.nome`. `radius` é do Clássico; letra, canto e veu são da Moldura."""
+    return {f'{g}.{k}': v for g, itens in DATA['geometry'].items() for k, v in itens.items()}
+
 def theme_values(theme):
     colors = dict(DATA['palettes'][theme['palette']]['colors'])
     accent = system_accent() if theme.get('follow_system_accent') else colors[theme['accent']]
@@ -69,10 +73,7 @@ def theme_values(theme):
                 accent_press=mix(accent, colors['base'], .18),
                 ok=colors['green'], warn=colors['yellow'], crit=colors['red'], off=colors['subtext0'])
     rgb = {k: ', '.join(map(str, hex_rgb(v))) for k, v in vals.items()}
-    out = dict(vals)
-    geo = DATA['geometry']
-    out.update({f'radius.{k}': v for k, v in geo['radius'].items()}, menu_width=geo['menu_width'])
-    return out, rgb
+    return {**vals, **medidas()}, rgb
 
 def fill(template, vals, rgb):
     def sub(m):

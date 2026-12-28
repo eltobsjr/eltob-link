@@ -34,9 +34,14 @@ class CssTest(unittest.TestCase):
 
     def test_type_and_radius_scale(self):
         for t in TEMPLATES:
-            text = t.read_text()
-            self.assertLessEqual(set(re.findall(r'font-size: (\d+)px', text)), {'10', '11', '12', '13', '15', '22'}, t.name)
-            self.assertLessEqual(set(re.findall(r'border-radius: (\d+)px', text)), {'8', '12', '16', '24', '999'}, t.name)
+            # a Moldura tem escala própria (eltob-ui/scripts/desenho.py); o resto do arquivo segue o Clássico
+            classic, _mark, frame = t.read_text().partition('/* @tema moldura */')
+            for text, fonts, radii in (
+                (classic, {'10', '11', '12', '13', '15', '22'}, {'8', '12', '16', '24', '999'}),
+                (frame, {'13', '14', '15', '18'}, {'11', '14', '18'}),
+            ):
+                self.assertLessEqual(set(re.findall(r'font-size: (\d+)px', text)), fonts, t.name)
+                self.assertLessEqual(set(re.findall(r'border-radius: (\d+)px', text)), radii, t.name)
 
     def test_every_palette_renders(self):
         for t in TEMPLATES:

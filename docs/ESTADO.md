@@ -1,12 +1,12 @@
 # Estado do Eltob Link
 
-Atualizado em 2026-12-25. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
+Atualizado em 2026-12-26. Leia isto primeiro ao retomar; o plano por fases está em [ROADMAP.md](ROADMAP.md).
 
 ## Onde paramos
 
 **Novo (2026-12-25): Caixa de som** ([CAIXA-DE-SOM.md](CAIXA-DE-SOM.md)), o som do PC no celular e o contrário, por USB, Wi-Fi ou Bluetooth. Instalada no PC e no celular; o som do PC no celular por Wi-Fi funcionou em uso. O atraso por Wi-Fi foi baixado em 2026-12-26 (ver «Próximos passos»). O que segue é o estado de antes dela.
 
-Tudo está na `main` (desde 2026-12-14, sem PR), com o CI passando. Instalado no PC e no celular, com o `eltob-linkd` reiniciado.
+Tudo está na `main` (desde 2026-12-14, sem PR). O CI falha no `make lint` desde o envio de 2026-12-25 (o último verde é o `0ea5ce6`): 5 avisos do `ruff`, 1 em `app/link_app/main.py` e 4 em `scripts/eltob-setup.py`, que é cópia da Eltob UI e se corrige lá. Instalado no PC e no celular, com o `eltob-linkd` reiniciado.
 
 O que entrou no dia 14:
 
@@ -31,7 +31,7 @@ Antes disso (PRs [#1](https://github.com/eltobsjr/eltob-link/pull/1) e [#2](http
 
 O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral. O repositório é público: https://github.com/eltobsjr/eltob-link.
 
-Última verificação (2026-12-14): `make check`, `make lint`, `make test` (126 testes Python e 9 de Node) e o rig sem erro; `make apk` sem mudança no app desde a última compilação.
+Última verificação (2026-12-26): `make check`, `make test` (137 testes Python e 9 de Node), os 6 do `DriftTest` e `make apk` sem erro; o APK está instalado no celular. O `make lint` falha (ver «Onde paramos»).
 
 ## Próximos passos
 
@@ -39,17 +39,19 @@ O restante (fase 8) foi testado em uso real e está ok, numa confirmação geral
 
 Depois:
 
-1. **Sair da sessão e entrar de novo**, para o pop-up carregar a versão nova.
-2. Passar pela lista «A confirmar em uso».
-3. Só então divulgar. Faltam capturas do Espelhar aqui no README, e uma primeira versão marcada (tag e release) ajudaria quem chega.
-4. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
+1. **Deixar o CI verde:** corrigir os 5 avisos do `ruff`.
+2. **Sair da sessão e entrar de novo**, para o pop-up carregar a versão nova.
+3. Passar pela lista «A confirmar em uso».
+4. Só então divulgar. Faltam capturas do Espelhar aqui no README, e uma primeira versão marcada (tag e release) ajudaria quem chega.
+5. Opcional: `sudo dnf install gstreamer1-plugins-bad-freeworld` e ver se a NVIDIA entra (60 fps).
 
 ## Armadilhas já conhecidas
 
 - Saída de som criada pelo `pw-record` anda no relógio do alto-falante do PC e perde ~20 ms a cada engasgo dele: use `module-null-sink`.
 - O `pw-record` junta 21 ms antes de escrever num pipe: `stdbuf -o0`.
 - `PR_SET_PDEATHSIG` vale para a thread que criou o filho, não para o processo.
-- O `test_css` (tamanhos de letra) falha desde o commit da Moldura; o CI vai acusar.
+- O `test_css` confere duas escalas de letra e de cantos: a do Clássico e a da Moldura, que vem do `desenho.py` da Eltob UI. Tamanho novo na Moldura entra nas duas pontas.
+- Pico de atraso no Wi-Fi pode ser busca de redes, no PC ou no celular: compare com `iw event -t` antes de culpar a rede ou a economia de energia.
 - O `openh264enc` só respeita o bitrate com `enable-frame-skip=true`.
 - O pop-up do Shell fica acima de qualquer janela: não dá para pôr uma janela dentro dele (por isso o `dock.js` desenha em volta).
 - No GNOME 50, `addChrome` não aceita `affectsInputRegion`.

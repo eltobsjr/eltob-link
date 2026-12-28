@@ -1,3 +1,5 @@
+import importlib.machinery
+import importlib.util
 import json
 import os
 import socket
@@ -74,6 +76,26 @@ class ProtocolTest(unittest.TestCase):
         self.addCleanup(encoder.close)
         sizes = [len(encoder.encode(os.urandom(sound.OPUS_FRAMES * sound.FRAME))) for _ in range(50)]
         self.assertLess(sum(sizes) / 50 * 100 * 8, 260_000)            # bits por segundo
+
+
+class HurryTest(unittest.TestCase):
+    def test_an_ipv4_phone_gets_priority_and_a_quick_resend(self):
+        loader = importlib.machinery.SourceFileLoader('link_speaker', str(ROOT / 'remote' / 'link-speaker'))
+        module = importlib.util.module_from_spec(importlib.util.spec_from_loader('link_speaker', loader))
+        loader.exec_module(module)
+        with socket.create_server(('', 0), family=socket.AF_INET6, dualstack_ipv6=True) as listener, \
+                socket.create_connection(('127.0.0.1', listener.getsockname()[1])):
+            raw, _address = listener.accept()
+            with raw:
+                module.hurry(raw)
+                self.assertEqual(raw.getsockopt(socket.IPPROTO_IP, socket.IP_TOS), 0xB8)
+                try:
+                    resend = raw.getsockopt(socket.IPPROTO_TCP, 45)
+                except OSError:
+                    return                      # kernel sem TCP_RTO_MIN_US: fica nos 200 ms
+                self.assertEqual(resend, 40_000)
+        with socket.socket(socket.AF_UNIX) as other:
+            module.hurry(other)                 # sem suporte, segue sem erro
 
 
 class PhoneSoundTest(unittest.TestCase):

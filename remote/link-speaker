@@ -294,6 +294,19 @@ def serve(sock, name, request, reader, config):
         client.close()
 
 
+def hurry(raw):
+    """Som não pode esperar: reenvio rápido do que se perdeu e prioridade no Wi-Fi. Sem suporte, segue sem."""
+    for level, option, value in (
+        (socket.IPPROTO_TCP, 45, 40_000),               # TCP_RTO_MIN_US: 40 ms em vez de 200, em kernel novo
+        (socket.IPPROTO_IP, socket.IP_TOS, 0xB8),       # DSCP EF: a fila de mídia do Wi-Fi (WMM)
+        (socket.IPPROTO_IPV6, socket.IPV6_TCLASS, 0xB8),
+    ):
+        try:
+            raw.setsockopt(level, option, value)
+        except OSError:
+            pass
+
+
 def network(raw):
     """USB (pelo adb reverse) e Wi-Fi: o TLS do KDE Connect diz quem é."""
     reader = lib.Reader(4096)
@@ -301,6 +314,7 @@ def network(raw):
         raw.settimeout(10)
         raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NOTSENT_LOWAT, 4096)      # o atraso fica na nossa fila
+        hurry(raw)
         context, devices = lib.tls_context()
         with context.wrap_socket(raw, server_side=True) as sock:
             der = sock.getpeercert(binary_form=True)

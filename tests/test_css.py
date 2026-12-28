@@ -15,7 +15,7 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Gtk
 provider = Gtk.CssProvider()
 provider.connect('parsing-error', lambda _p, section, error: print(section.to_string(), error.message))
-provider.load_from_string(sys.stdin.read())
+provider.load_from_path(sys.argv[1])
 '''
 
 
@@ -24,7 +24,7 @@ def render(template):
         out = Path(d) / 'o.css'
         subprocess.run([sys.executable, str(ROOT / 'scripts/eltob-setup.py'), 'render', '--template', str(template),
                         '--out', str(out)], check=True)
-        return out.read_text()
+        return out.read_text(encoding='utf-8')
 
 
 class CssTest(unittest.TestCase):
@@ -51,9 +51,12 @@ class CssTest(unittest.TestCase):
     def test_gtk_accepts_window_css(self):
         # processo à parte: o GTK se liga ao barramento da sessão, que não pode vazar para os outros testes
         env = dict(os.environ, DBUS_SESSION_BUS_ADDRESS='disabled:')
-        out = subprocess.run([sys.executable, '-c', PARSE], input=render(ROOT / 'app/style.tpl.css'),
-                             env=env, capture_output=True, text=True, check=True, timeout=30)
-        self.assertEqual(out.stdout, '')
+        with tempfile.NamedTemporaryFile('w', suffix='.css', encoding='utf-8') as css:
+            css.write(render(ROOT / 'app/style.tpl.css'))
+            css.flush()
+            out = subprocess.run([sys.executable, '-c', PARSE, css.name], env=env, capture_output=True, text=True, timeout=30)
+        self.assertEqual((out.returncode, out.stdout), (0, ''), out.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()
